@@ -1,11 +1,13 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from './AuthContext';
 
 const BottomNavigation = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const navItems = [
-    { name: 'Dashboard', path: '/', icon: '🏠' },
+    { name: 'Dashboard', path: '/dashboard', icon: '🏠' },
     { name: 'Start', path: '/daily-input', icon: '🌅' },
     { name: 'Transact', path: '/transaction', icon: '💸' },
     { name: 'Reports', path: '/reports', icon: '📊' }
@@ -31,6 +33,18 @@ const BottomNavigation = () => {
             </Link>
           );
         })}
+        <button
+          onClick={async () => {
+            await logout();
+            navigate('/');
+          }}
+          className="flex flex-col items-center justify-center w-full h-full text-[11px] font-medium text-gray-400 hover:text-rose-500 transition-colors duration-200"
+        >
+          <span className="text-2xl mb-1 transition-transform">
+            🚪
+          </span>
+          Logout
+        </button>
       </div>
     </div>
   );

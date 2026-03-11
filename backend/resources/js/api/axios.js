@@ -1,14 +1,14 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: '/api/admin', // Removed localhost domain for SPA monolith
+    baseURL: '', // Empty means it uses the current domain (Monolith setup)
+    withCredentials: true, // Required for Laravel Sanctum cookies to be sent
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
     }
 });
 
-// Assuming CSRF token will be helpful for Laravel
 api.interceptors.request.use(config => {
     config.headers['X-Requested-With'] = 'XMLHttpRequest';
     return config;
