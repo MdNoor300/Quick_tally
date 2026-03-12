@@ -34,4 +34,16 @@ class TransactionController extends Controller {
     public function report(Request $request) {
         return $this->transactionService->report($request);
     }
+
+    public function getDailyWorksheetData(Request $request) {
+        return $this->transactionService->getDailyWorksheetData($request);
+    }
+
+    public function getWalletTrackerData(Request $request) {
+        return $this->transactionService->getWalletTrackerData($request);
+    }
+
+    public function getCategoryLedger(Request $request) {
+        return $this->transactionService->getCategoryLedger($request);
+    }
 }

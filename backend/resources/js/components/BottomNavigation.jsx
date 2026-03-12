@@ -7,9 +7,9 @@ const BottomNavigation = () => {
   const { logout } = useAuth();
 
   const navItems = [
-    { name: 'Dashboard', path: '/dashboard', icon: '🏠' },
-    { name: 'Start', path: '/daily-input', icon: '🌅' },
-    { name: 'Transact', path: '/transaction', icon: '💸' },
+    { name: 'Worksheet', path: '/worksheet', icon: '📝' },
+    { name: 'Tracker', path: '/tracker', icon: '📉' },
+    { name: 'Ledger', path: '/ledger', icon: '📘' },
     { name: 'Reports', path: '/reports', icon: '📊' }
   ];
 

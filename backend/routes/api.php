@@ -28,4 +28,9 @@ Route::prefix('admin')->group(function () {
     Route::patch('transactions/{id}', [TransactionController::class, 'update']);
     Route::delete('transactions/delete', [TransactionController::class, 'delete']);
     Route::get('transactions/report', [TransactionController::class, 'report']);
+
+    // New Reporting & Worksheet Routes
+    Route::get('daily-worksheet', [TransactionController::class, 'getDailyWorksheetData']);
+    Route::get('wallet-tracker', [TransactionController::class, 'getWalletTrackerData']);
+    Route::get('category-ledger', [TransactionController::class, 'getCategoryLedger']);
 });
