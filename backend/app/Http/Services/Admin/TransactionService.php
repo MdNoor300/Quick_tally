@@ -115,4 +115,45 @@ class TransactionService {
             'net_profit' => $net,
         ]);
     }
+
+    public function update($request) {
+        $transaction = Transaction::find($request->id);
+        if (!$transaction) {
+            return errorResponse(__('Transaction not found'));
+        }
+
+        $credit_sector_id = $request->credit_sector_id;
+        $debit_sector_id = $request->debit_sector_id;
+
+        if (!$credit_sector_id) {
+            $equitySector = Sector::firstOrCreate(
+                ['name' => 'Cash/Equity', 'type' => 'asset'],
+                ['status' => 1]
+            );
+            $credit_sector_id = $equitySector->id;
+        }
+
+        if (!$debit_sector_id) {
+            $equitySector = Sector::firstOrCreate(
+                ['name' => 'Cash/Equity', 'type' => 'asset'],
+                ['status' => 1]
+            );
+            $debit_sector_id = $equitySector->id;
+        }
+
+        $data = [
+            'date' => $request->date,
+            'credit_sector_id' => $credit_sector_id,
+            'debit_sector_id' => $debit_sector_id,
+            'amount' => $request->amount,
+            'description' => $request->description,
+        ];
+
+        try {
+            $transaction->update($data);
+            return successResponse(__('Transaction updated successfully'), new TransactionResource($transaction));
+        } catch (\Exception $e) {
+            return errorResponse($e->getMessage());
+        }
+    }
 }

@@ -14,15 +14,18 @@ Route::prefix('admin')->group(function () {
     // Sectors
     Route::get('sectors', [SectorController::class, 'index']);
     Route::post('sectors', [SectorController::class, 'store']);
-    Route::post('sectors/delete', [SectorController::class, 'delete']);
+    Route::patch('sectors/{id}', [SectorController::class, 'update']);
+    Route::delete('sectors/delete', [SectorController::class, 'delete']);
 
     // Daily Balances
     Route::get('daily-balances', [DailyBalanceController::class, 'index']);
     Route::post('daily-balances', [DailyBalanceController::class, 'store']);
+    Route::patch('daily-balances/{id}', [DailyBalanceController::class, 'update']);
 
     // Transactions
     Route::get('transactions', [TransactionController::class, 'index']);
     Route::post('transactions', [TransactionController::class, 'store']);
-    Route::post('transactions/delete', [TransactionController::class, 'delete']);
+    Route::patch('transactions/{id}', [TransactionController::class, 'update']);
+    Route::delete('transactions/delete', [TransactionController::class, 'delete']);
     Route::get('transactions/report', [TransactionController::class, 'report']);
 });

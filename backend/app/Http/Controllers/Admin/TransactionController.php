@@ -22,6 +22,11 @@ class TransactionController extends Controller {
         return $this->transactionService->store($request);
     }
 
+    public function update(TransactionRequest $request, $id) {
+        $request->merge(['id' => $id]);
+        return $this->transactionService->update($request);
+    }
+
     public function delete(Request $request) {
         return $this->transactionService->delete($request);
     }

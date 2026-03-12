@@ -19,10 +19,12 @@ class SectorController extends Controller {
     }
 
     public function store(SectorRequest $request) {
-        if(isset($request->id)) {
-            return $this->sectorService->update($request);
-        }
         return $this->sectorService->store($request);
+    }
+
+    public function update(SectorRequest $request, $id) {
+        $request->merge(['id' => $id]);
+        return $this->sectorService->update($request);
     }
 
     public function delete(Request $request) {

@@ -21,4 +21,9 @@ class DailyBalanceController extends Controller {
     public function store(DailyBalanceRequest $request) {
         return $this->dailyBalanceService->store($request);
     }
+
+    public function update(DailyBalanceRequest $request, $id) {
+        $request->merge(['id' => $id]);
+        return $this->dailyBalanceService->update($request);
+    }
 }

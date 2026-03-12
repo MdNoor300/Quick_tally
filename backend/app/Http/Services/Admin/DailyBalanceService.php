@@ -76,4 +76,31 @@ class DailyBalanceService {
             return errorResponse($e->getMessage());
         }
     }
+    public function update($request) {
+        $sector = Sector::find($request->sector_id);
+        if (!$sector) return errorResponse(__('Sector not found'));
+
+        $date = $request->date;
+        $manualAmount = $request->amount;
+
+        $dailyBalance = DailyBalance::where('id', $request->id)
+            ->where('sector_id', $sector->id)
+            ->where('date', $date)
+            ->first();
+
+        if (!$dailyBalance) {
+            return errorResponse(__('Daily balance record not found'));
+        }
+
+        try {
+            $dailyBalance->update(['amount' => $manualAmount]);
+            
+            // Re-calculate the differences and transactions as needed here if logic dictates,
+            // or simply return successful update of the manually recorded balance amount.
+            
+            return successResponse(__('Daily balance updated successfully'), new DailyBalanceResource($dailyBalance));
+        } catch (\Exception $e) {
+            return errorResponse($e->getMessage());
+        }
+    }
 }
