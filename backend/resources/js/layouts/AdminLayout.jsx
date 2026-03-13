@@ -17,8 +17,9 @@ const AdminLayout = () => {
 
     const navItems = [
         { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-        { name: 'Category Management', path: '/categories', icon: ListTree },
+
         { name: 'Daily Ledger', path: '/daily-ledger', icon: ReceiptText },
+        { name: 'Category Management', path: '/categories', icon: ListTree },
         { name: 'Ledger Reports', path: '/ledger-reports', icon: LineChart },
         { name: 'Profile Settings', path: '/profile-settings', icon: UserCog },
     ];
@@ -53,10 +54,9 @@ const AdminLayout = () => {
                             to={item.path}
                             onClick={() => setIsMobileMenuOpen(false)}
                             className={({ isActive }) =>
-                                `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-200 ${
-                                    isActive
-                                        ? 'bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-100'
-                                        : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                                `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-200 ${isActive
+                                    ? 'bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-100'
+                                    : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
                                 }`
                             }
                         >
@@ -107,7 +107,7 @@ const AdminLayout = () => {
                             {currentTime.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                         </h2>
                     </div>
-                    
+
                     <div className="flex items-center gap-4 border-l border-slate-100 pl-4 md:pl-6">
                         <div className="flex items-center gap-3">
                             <div className="hidden md:block text-right">

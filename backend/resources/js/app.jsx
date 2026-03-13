@@ -6,6 +6,8 @@ import { AuthProvider } from './components/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import AdminLayout from './layouts/AdminLayout';
 
 // Admin Pages
@@ -20,8 +22,10 @@ function App() {
     <AuthProvider>
         <Router>
           <Routes>
-            {/* Public Login Route */}
+            {/* Public Logic Routes */}
             <Route path="/" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
 
             {/* Protected ERP Admin Layout */}
             <Route element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>

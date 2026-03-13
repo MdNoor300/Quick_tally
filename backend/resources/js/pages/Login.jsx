@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../components/AuthContext';
 
@@ -8,7 +8,7 @@ const Login = () => {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
-    
+
     const navigate = useNavigate();
     const location = useLocation();
     const { login } = useAuth();
@@ -56,22 +56,23 @@ const Login = () => {
                         <span className="text-3xl font-extrabold text-white transform -rotate-3">SG</span>
                     </div>
                     <h2 className="mt-6 text-center text-3xl font-extrabold tracking-tight text-gray-900 bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-blue-500">
-                       Shanon Group Daily Ledger
+                        Shanon Group Daily Ledger
                     </h2>
                     <p className="mt-2 text-center text-sm text-gray-500 font-medium">
                         Login to access your wallets
                     </p>
                 </div>
-                
+
                 <form className="mt-8 space-y-6" onSubmit={handleLogin}>
                     {error && (
                         <div className="bg-rose-50 border-l-4 border-rose-500 p-4 rounded-md">
                             <p className="text-sm text-rose-700 font-medium">{error}</p>
                         </div>
                     )}
-                    
-                    <div className="-space-y-px rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white">
-                        <div>
+
+                    <div className="space-y-4">
+                        {/* Email Field */}
+                        <div className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white transition-colors focus-within:border-green-500 focus-within:ring-1 focus-within:ring-green-500">
                             <label htmlFor="email-address" className="sr-only">Email address</label>
                             <input
                                 id="email-address"
@@ -79,13 +80,15 @@ const Login = () => {
                                 type="email"
                                 autoComplete="email"
                                 required
-                                className="relative block w-full border-0 py-4 px-4 text-gray-900 placeholder-gray-400 focus:z-10 focus:ring-2 focus:ring-indigo-500 sm:text-sm bg-transparent"
+                                className="relative block w-full border-0 py-4 px-4 text-gray-900 placeholder-gray-400 bg-transparent sm:text-sm focus:ring-0 focus:outline-none"
                                 placeholder="Email address"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                             />
                         </div>
-                        <div className="border-t border-gray-200">
+
+                        {/* Password Field - FIXED: Now has its own container and green focus logic */}
+                        <div className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white transition-colors focus-within:border-green-500 focus-within:ring-1 focus-within:ring-green-500">
                             <label htmlFor="password" className="sr-only">Password</label>
                             <input
                                 id="password"
@@ -93,11 +96,19 @@ const Login = () => {
                                 type="password"
                                 autoComplete="current-password"
                                 required
-                                className="relative block w-full border-0 py-4 px-4 text-gray-900 placeholder-gray-400 focus:z-10 focus:ring-2 focus:ring-indigo-500 sm:text-sm bg-transparent"
+                                className="relative block w-full border-0 py-4 px-4 text-gray-900 placeholder-gray-400 bg-transparent sm:text-sm focus:ring-0 focus:outline-none"
                                 placeholder="Password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                             />
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-end">
+                        <div className="text-sm">
+                            <Link to="/forgot-password" className="font-bold text-indigo-600 hover:text-indigo-500 transition-colors">
+                                Forgot your password?
+                            </Link>
                         </div>
                     </div>
 
