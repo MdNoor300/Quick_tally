@@ -13,7 +13,7 @@ class SectorRequest extends FormRequest {
     public function rules(): array {
         return [
             'name' => 'required|string|max:255',
-            'type' => 'required|in:asset,income,expense',
+            'description' => 'nullable|string|max:255',
             'status' => 'nullable|boolean',
         ];
     }

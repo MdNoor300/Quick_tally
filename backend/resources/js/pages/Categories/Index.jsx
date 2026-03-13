@@ -1,24 +1,52 @@
 import React, { useState, useEffect } from 'react';
 import { PlusCircle, Search, Edit2, History, Trash2 } from 'lucide-react';
 import api from '../../api/axios';
+import CategoryFormModal from '../../components/CategoryFormModal';
 
 const CategoriesIndex = () => {
     const [sectors, setSectors] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const fetchSectors = async (query = '') => {
+        try {
+            const res = await api.get(`/api/admin/sectors?search=${query}`);
+            // Safely dig into the response to find the array
+            const responseData = res.data?.data;
+            const items = responseData?.docs || responseData?.collection || responseData?.data || responseData || [];
+
+            // Guarantee we are setting an array, never undefined
+            setSectors(Array.isArray(items) ? items : []);
+        } catch (error) {
+            console.error("Failed to fetch sectors", error);
+            setSectors([]); // Fallback to empty array on error
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchSectors = async () => {
-            try {
-                const res = await api.get('/admin/sectors');
-                setSectors(res.data.data.collection || res.data.data);
-            } catch (error) {
-                console.error("Failed to fetch sectors", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchSectors();
-    }, []);
+        const timer = setTimeout(() => {
+            fetchSectors(searchTerm);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
+    const handleCreateCategory = async (data) => {
+        try {
+            const payload = {
+                name: data.name,
+                description: data.description,
+                status: data.active ? 1 : 0
+            };
+            await api.post('/api/admin/sectors', payload);
+            setIsModalOpen(false);
+            fetchSectors();
+        } catch (error) {
+            console.error('Failed to create category', error);
+        }
+    };
 
     return (
         <div className="space-y-6">
@@ -27,7 +55,10 @@ const CategoriesIndex = () => {
                     <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Category Management</h2>
                     <p className="text-sm text-slate-500 mt-1">Manage all your asset and expense sectors here.</p>
                 </div>
-                <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm flex items-center gap-2 transition-colors">
+                <button
+                    onClick={() => setIsModalOpen(true)}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm flex items-center gap-2 transition-colors"
+                >
                     <PlusCircle className="w-4 h-4" />
                     Create New Category
                 </button>
@@ -41,6 +72,8 @@ const CategoriesIndex = () => {
                         <input
                             type="text"
                             placeholder="Search categories..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white"
                         />
                     </div>
@@ -52,7 +85,7 @@ const CategoriesIndex = () => {
                         <thead className="bg-slate-50 border-b border-slate-100">
                             <tr>
                                 <th className="px-6 py-4 font-semibold text-slate-600 w-1/2">Category Name</th>
-                                <th className="px-6 py-4 font-semibold text-slate-600 w-1/4">Type</th>
+                                <th className="px-6 py-4 font-semibold text-slate-600 w-1/4">Description</th>
                                 <th className="px-6 py-4 font-semibold text-slate-600 text-right w-1/4">Actions</th>
                             </tr>
                         </thead>
@@ -61,24 +94,24 @@ const CategoriesIndex = () => {
                                 <tr>
                                     <td colSpan="3" className="px-6 py-8 text-center text-slate-400">Loading categories...</td>
                                 </tr>
-                            ) : sectors.length === 0 ? (
+                            ) : (!sectors || sectors.length === 0) ? (
                                 <tr>
                                     <td colSpan="3" className="px-6 py-8 text-center text-slate-400">No categories found.</td>
                                 </tr>
                             ) : (
-                                sectors.map(sector => (
+                                (sectors || []).map(sector => (
                                     <tr key={sector.id} className="hover:bg-slate-50/50 transition-colors group">
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
-                                                <div className={`h-8 w-8 rounded-lg flex items-center justify-center font-bold text-xs ${sector.type === 'asset' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
-                                                    {sector.type === 'asset' ? 'In' : 'Out'}
+                                                <div className="h-8 w-8 rounded-lg flex items-center justify-center font-bold text-xs bg-slate-50 text-slate-600">
+                                                    Cat
                                                 </div>
                                                 <span className="font-medium text-slate-800">{sector.name}</span>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${sector.type === 'asset' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
-                                                {sector.type === 'asset' ? 'Asset (Income/Wallet)' : 'Expense Sector'}
+                                            <span className="text-sm text-slate-600">
+                                                {sector.description || '-'}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-right flex items-center gap-3 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
@@ -108,6 +141,12 @@ const CategoriesIndex = () => {
                     </div>
                 </div>
             </div>
+
+            <CategoryFormModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onSubmit={handleCreateCategory}
+            />
         </div>
     );
 };

@@ -11,11 +11,18 @@ class Transaction extends Model
 
     protected $fillable = [
         'date',
+        'type',
+        'account_id',
         'credit_sector_id',
         'debit_sector_id',
         'amount',
         'description',
     ];
+
+    public function account()
+    {
+        return $this->belongsTo(Account::class, 'account_id');
+    }
 
     public function creditSector()
     {

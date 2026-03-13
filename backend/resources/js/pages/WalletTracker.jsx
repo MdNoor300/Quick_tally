@@ -7,18 +7,18 @@ const WalletTracker = () => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const fetchTracker = async () => {
+        const fetchWalletData = async () => {
             try {
-                const res = await api.get('/admin/wallet-tracker');
-                setColumns(res.data.data.columns);
-                setRows(res.data.data.rows);
+                const res = await api.get('/api/admin/wallet-tracker');
+                setColumns(res.data.data.columns); // Assuming the structure remains the same, just applying the prefix
+                setRows(res.data.data.rows);       // and not introducing a new `data` state.
             } catch (error) {
-                console.error("Failed to fetch tracker data", error);
+                console.error("Failed to fetch wallet tracker data", error);
             } finally {
                 setLoading(false);
             }
         };
-        fetchTracker();
+        fetchWalletData();
     }, []);
 
     // Helper for distinct header colors

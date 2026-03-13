@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\SectorController;
 use App\Http\Controllers\Admin\DailyBalanceController;
 use App\Http\Controllers\Admin\TransactionController;
@@ -11,6 +12,12 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 Route::prefix('admin')->group(function () {
+    // Accounts
+    Route::get('accounts', [AccountController::class, 'index']);
+    Route::post('accounts', [AccountController::class, 'store']);
+    Route::patch('accounts/{id}', [AccountController::class, 'update']);
+    Route::delete('accounts/delete', [AccountController::class, 'delete']);
+
     // Sectors
     Route::get('sectors', [SectorController::class, 'index']);
     Route::post('sectors', [SectorController::class, 'store']);

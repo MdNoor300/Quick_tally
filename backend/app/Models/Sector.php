@@ -11,7 +11,7 @@ class Sector extends Model
 
     protected $fillable = [
         'name',
-        'type',
+        'description',
         'status',
     ];
 

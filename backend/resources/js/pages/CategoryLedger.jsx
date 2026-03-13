@@ -11,12 +11,13 @@ const CategoryLedger = () => {
     useEffect(() => {
         const fetchSectors = async () => {
             try {
-                const res = await api.get('/admin/sectors');
-                setSectors(res.data.data.collection || res.data.data);
-                if (res.data.data.length > 0) {
-                    setSelectedSectorId(res.data.data[0].id);
-                } else if (res.data.data.collection?.length > 0) {
-                    setSelectedSectorId(res.data.data.collection[0].id);
+                const res = await api.get('/api/admin/sectors');
+                const responseData = res.data?.data;
+                const items = responseData?.docs || responseData?.collection || responseData?.data || responseData || [];
+                const finalItems = Array.isArray(items) ? items : [];
+                setSectors(finalItems);
+                if (finalItems.length > 0) {
+                    setSelectedSectorId(finalItems[0].id);
                 }
             } catch (error) {
                 console.error("Failed to fetch sectors", error);
@@ -31,7 +32,7 @@ const CategoryLedger = () => {
         const fetchLedger = async () => {
             setLoading(true);
             try {
-                const res = await api.get(`/admin/category-ledger?sector_id=${selectedSectorId}`);
+                const res = await api.get(`/api/admin/category-ledger?sector_id=${selectedSectorId}`);
                 setTransactions(res.data.data.transactions.collection || []);
                 setSummary({ total_sum: res.data.data.total_sum });
             } catch (error) {

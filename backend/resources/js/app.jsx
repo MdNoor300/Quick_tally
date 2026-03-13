@@ -12,6 +12,7 @@ import AdminLayout from './layouts/AdminLayout';
 
 // Admin Pages
 import Dashboard from './pages/Dashboard';
+import AccountsIndex from './pages/Accounts/Index';
 import CategoriesIndex from './pages/Categories/Index';
 import DailyLedger from './pages/DailyLedger';
 import LedgerReports from './pages/LedgerReports';
@@ -34,6 +35,7 @@ function App() {
                 
                 {/* Main Sidebar Routes */}
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/accounts" element={<AccountsIndex />} />
                 <Route path="/categories" element={<CategoriesIndex />} />
                 <Route path="/daily-ledger" element={<DailyLedger />} />
                 <Route path="/ledger-reports" element={<LedgerReports />} />

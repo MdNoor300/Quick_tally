@@ -27,7 +27,7 @@ class SectorService {
     public function store($request) {
         $data = [
             'name' => $request->name,
-            'type' => $request->type,
+            'description' => $request->description,
             'status' => $request->status ?? 1,
         ];
 

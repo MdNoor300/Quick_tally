@@ -6,6 +6,7 @@ use App\Http\Resources\Admin\TransactionResource;
 use App\Http\Resources\Pagination\BasePaginationResource;
 use App\Models\Transaction;
 use App\Models\Sector;
+use App\Models\Account;
 use Carbon\Carbon;
 
 class TransactionService {
@@ -45,7 +46,7 @@ class TransactionService {
 
         if (!$credit_sector_id) {
             $equitySector = Sector::firstOrCreate(
-                ['name' => 'Cash/Equity', 'type' => 'asset'],
+                ['name' => 'Cash/Equity'],
                 ['status' => 1]
             );
             $credit_sector_id = $equitySector->id;
@@ -53,7 +54,7 @@ class TransactionService {
 
         if (!$debit_sector_id) {
             $equitySector = Sector::firstOrCreate(
-                ['name' => 'Cash/Equity', 'type' => 'asset'],
+                ['name' => 'Cash/Equity'],
                 ['status' => 1]
             );
             $debit_sector_id = $equitySector->id;
@@ -61,6 +62,8 @@ class TransactionService {
 
         $data = [
             'date' => $request->date,
+            'type' => $request->type ?? 'Expense',
+            'account_id' => $request->account_id,
             'credit_sector_id' => $credit_sector_id,
             'debit_sector_id' => $debit_sector_id,
             'amount' => $request->amount,
@@ -127,7 +130,7 @@ class TransactionService {
 
         if (!$credit_sector_id) {
             $equitySector = Sector::firstOrCreate(
-                ['name' => 'Cash/Equity', 'type' => 'asset'],
+                ['name' => 'Cash/Equity'],
                 ['status' => 1]
             );
             $credit_sector_id = $equitySector->id;
@@ -135,7 +138,7 @@ class TransactionService {
 
         if (!$debit_sector_id) {
             $equitySector = Sector::firstOrCreate(
-                ['name' => 'Cash/Equity', 'type' => 'asset'],
+                ['name' => 'Cash/Equity'],
                 ['status' => 1]
             );
             $debit_sector_id = $equitySector->id;
@@ -143,6 +146,8 @@ class TransactionService {
 
         $data = [
             'date' => $request->date,
+            'type' => $request->type ?? $transaction->type,
+            'account_id' => $request->account_id ?? $transaction->account_id,
             'credit_sector_id' => $credit_sector_id,
             'debit_sector_id' => $debit_sector_id,
             'amount' => $request->amount,
@@ -161,34 +166,24 @@ class TransactionService {
         $date = $request->date ?? Carbon::today()->toDateString();
         
         $sectors = Sector::where('status', 1)->get();
-        $assetSectors = $sectors->whereIn('type', ['asset', 'income'])->values();
-        $expenseSectors = $sectors->where('type', 'expense')->values();
+        $accounts = Account::where('status', 1)->get();
 
-        $transactions = Transaction::with(['creditSector', 'debitSector'])
+        $transactions = Transaction::with(['creditSector', 'debitSector', 'account'])
             ->whereDate('date', $date)
             ->get();
 
-        $expenses = clone $transactions;
-        $expenses = $expenses->filter(function($t) use ($expenseSectors) {
-            return $expenseSectors->pluck('id')->contains($t->debit_sector_id);
-        })->values();
-
-        $incomes = clone $transactions;
-        $incomes = $incomes->filter(function($t) use ($expenseSectors) {
-             return !$expenseSectors->pluck('id')->contains($t->debit_sector_id);
-        })->values();
+        $expenses = $transactions->where('type', 'Expense')->values();
+        $incomes = $transactions->where('type', 'Income')->values();
 
         $totalExpense = $expenses->sum('amount');
-        $totalIncome = $incomes->sum('amount'); // This might just be anything not an expense, or specifically income types.
-        
-        // Alternatively, calculate based on true sector types if needed.
+        $totalIncome = $incomes->sum('amount');
         
         return successResponse(__('Worksheet data fetched successfully.'), [
             'date' => $date,
             'sectors' => $sectors,
-            'asset_sectors' => $assetSectors,
-            'expense_sectors' => $expenseSectors,
+            'accounts' => $accounts,
             'today_expenses' => TransactionResource::collection($expenses),
+            'today_incomes' => TransactionResource::collection($incomes),
             'summary' => [
                 'total_income' => $totalIncome,
                 'total_expense' => $totalExpense,
@@ -198,8 +193,8 @@ class TransactionService {
     }
 
     public function getWalletTrackerData($request) {
-        // Group by Date, Pivot by Sector (Assets)
-        $assetSectors = Sector::where('status', 1)->where('type', 'asset')->get();
+        // Group by Date, Pivot by Sector
+        $assetSectors = Sector::where('status', 1)->get();
         $transactions = Transaction::orderBy('date', 'desc')->get();
 
         $dates = $transactions->pluck('date')->unique()->values();

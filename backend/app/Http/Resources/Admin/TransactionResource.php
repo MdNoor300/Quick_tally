@@ -10,8 +10,11 @@ class TransactionResource extends JsonResource {
         return [
             'id' => $this->id,
             'date' => $this->date,
+            'type' => $this->type,
             'amount' => (float) $this->amount,
             'description' => $this->description,
+            'account_id' => $this->account_id,
+            'account' => $this->whenLoaded('account'),
             'credit_sector' => new SectorResource($this->whenLoaded('creditSector')),
             'debit_sector' => new SectorResource($this->whenLoaded('debitSector')),
         ];
