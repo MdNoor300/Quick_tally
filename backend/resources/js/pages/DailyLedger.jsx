@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, Download, Send, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Calendar, Download, Send, RefreshCw, CheckCircle2, ReceiptText } from 'lucide-react';
 import api from '../api/axios';
 
 const DailyLedger = () => {
