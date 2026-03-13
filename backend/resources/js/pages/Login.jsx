@@ -13,7 +13,7 @@ const Login = () => {
     const location = useLocation();
     const { login } = useAuth();
 
-    const from = location.state?.from?.pathname || '/worksheet';
+    const from = location.state?.from?.pathname || '/dashboard';
 
     const handleLogin = async (e) => {
         e.preventDefault();
