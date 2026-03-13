@@ -1,21 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { PlusCircle, Search, Edit2, Trash2, Landmark } from 'lucide-react';
+import { PlusCircle, Search, Edit2, Trash2, Landmark, CheckCircle2, XCircle } from 'lucide-react';
+import Swal from 'sweetalert2';
 import api from '../../api/axios';
 
-// ─── Inline Account Modal ──────────────────────────────────────────────────────
-const AccountFormModal = ({ isOpen, onClose, onSubmit }) => {
+// ─── Shared Modal (Create & Edit) ─────────────────────────────────────────────
+const AccountModal = ({ isOpen, onClose, onSubmit, initialData, title, submitLabel }) => {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
+    const [openingBalance, setOpeningBalance] = useState('');
     const [isActive, setIsActive] = useState(true);
+
+    useEffect(() => {
+        if (initialData) {
+            setName(initialData.name || '');
+            setDescription(initialData.description || '');
+            setOpeningBalance(initialData.opening_balance ?? '');
+            setIsActive(!!initialData.status);
+        } else {
+            setName(''); setDescription(''); setOpeningBalance(''); setIsActive(true);
+        }
+    }, [initialData, isOpen]);
 
     if (!isOpen) return null;
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        onSubmit({ name, description, active: isActive });
-        setName('');
-        setDescription('');
-        setIsActive(true);
+        onSubmit({ name, description, opening_balance: openingBalance !== '' ? openingBalance : 0, active: isActive });
     };
 
     return (
@@ -25,53 +35,68 @@ const AccountFormModal = ({ isOpen, onClose, onSubmit }) => {
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                     <h3 className="text-lg font-bold text-slate-800 tracking-tight flex items-center gap-2">
                         <Landmark className="w-5 h-5 text-blue-500" />
-                        Add New Account
+                        {title}
                     </h3>
-                    <button type="button" onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors">
-                        ✕
-                    </button>
+                    <button type="button" onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors">✕</button>
                 </div>
 
                 {/* Body */}
                 <div className="p-6 overflow-y-auto">
-                    <form id="accountForm" onSubmit={handleSubmit} className="space-y-5">
+                    <form id="accountModalForm" onSubmit={handleSubmit} className="space-y-5">
+                        {/* Account Name */}
                         <div className="space-y-1.5">
                             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
                                 Account Name <span className="text-rose-500">*</span>
                             </label>
                             <input
-                                type="text"
-                                required
-                                value={name}
+                                type="text" required value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 placeholder="e.g. bKash, Bank Asia, Cash"
                                 className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg focus:ring-1 focus:ring-blue-500 focus:bg-white focus:border-blue-500 px-4 py-2.5 outline-none transition-colors"
                             />
                         </div>
 
+                        {/* Opening Balance */}
+                        <div className="space-y-1.5">
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                                Opening Balance <span className="text-slate-300 font-normal normal-case">(optional)</span>
+                            </label>
+                            <div className="relative">
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm select-none">৳</span>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={openingBalance}
+                                    onChange={(e) => setOpeningBalance(e.target.value)}
+                                    placeholder="0.00"
+                                    className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg focus:ring-1 focus:ring-blue-500 focus:bg-white focus:border-blue-500 pl-8 pr-4 py-2.5 outline-none transition-colors font-mono"
+                                />
+                            </div>
+                            <p className="text-[11px] text-slate-400">Enter the starting balance for this account. Defaults to 0 if left blank.</p>
+                        </div>
+
+                        {/* Description */}
                         <div className="space-y-1.5">
                             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Description</label>
                             <textarea
-                                rows="3"
-                                value={description}
+                                rows="2" value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Brief description of this account..."
                                 className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg focus:ring-1 focus:ring-blue-500 focus:bg-white focus:border-blue-500 px-4 py-2.5 outline-none transition-colors resize-none"
                             />
                         </div>
 
+                        {/* Status Toggle */}
                         <div
-                            className="flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer"
+                            className="flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer hover:border-slate-200 transition-colors"
                             onClick={() => setIsActive(!isActive)}
                         >
                             <div>
                                 <p className="text-sm font-bold text-slate-800">Active Status</p>
                                 <p className="text-xs text-slate-500 mt-0.5">Toggle whether this account is actively used</p>
                             </div>
-                            <button
-                                type="button"
-                                className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-blue-600' : 'bg-slate-300'}`}
-                            >
+                            <button type="button" className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-blue-600' : 'bg-slate-300'}`}>
                                 <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${isActive ? 'translate-x-5' : 'translate-x-0'}`} />
                             </button>
                         </div>
@@ -80,12 +105,8 @@ const AccountFormModal = ({ isOpen, onClose, onSubmit }) => {
 
                 {/* Footer */}
                 <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
-                    <button type="button" onClick={onClose} className="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg shadow-sm transition-colors">
-                        Cancel
-                    </button>
-                    <button type="submit" form="accountForm" className="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors">
-                        Create Account
-                    </button>
+                    <button type="button" onClick={onClose} className="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg shadow-sm transition-colors">Cancel</button>
+                    <button type="submit" form="accountModalForm" className="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors">{submitLabel}</button>
                 </div>
             </div>
         </div>
@@ -96,7 +117,9 @@ const AccountFormModal = ({ isOpen, onClose, onSubmit }) => {
 const AccountsIndex = () => {
     const [accounts, setAccounts] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [editingAccount, setEditingAccount] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
 
     const fetchAccounts = async (query = '') => {
@@ -114,23 +137,73 @@ const AccountsIndex = () => {
     };
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            fetchAccounts(searchTerm);
-        }, 300);
+        const timer = setTimeout(() => fetchAccounts(searchTerm), 300);
         return () => clearTimeout(timer);
     }, [searchTerm]);
 
-    const handleCreateAccount = async (data) => {
+    const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
+
+    // ── Create ───────────────────────────────────────────────────────────────
+    const handleCreate = async (data) => {
         try {
             await api.post('/api/admin/accounts', {
                 name: data.name,
                 description: data.description,
+                opening_balance: data.opening_balance,
                 status: data.active ? 1 : 0,
             });
-            setIsModalOpen(false);
+            setIsCreateOpen(false);
             fetchAccounts(searchTerm);
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Account created!', showConfirmButton: false, timer: 1800, timerProgressBar: true });
         } catch (error) {
             console.error('Failed to create account', error);
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to create account.' });
+        }
+    };
+
+    // ── Edit ─────────────────────────────────────────────────────────────────
+    const handleOpenEdit = (account) => {
+        setEditingAccount(account);
+        setIsEditOpen(true);
+    };
+
+    const handleUpdate = async (data) => {
+        try {
+            await api.patch(`/api/admin/accounts/${editingAccount.id}`, {
+                name: data.name,
+                description: data.description,
+                opening_balance: data.opening_balance,
+                status: data.active ? 1 : 0,
+            });
+            setIsEditOpen(false);
+            setEditingAccount(null);
+            fetchAccounts(searchTerm);
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Account updated!', showConfirmButton: false, timer: 1800, timerProgressBar: true });
+        } catch (error) {
+            console.error('Failed to update account', error);
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to update account.' });
+        }
+    };
+
+    // ── Delete ───────────────────────────────────────────────────────────────
+    const handleDelete = async (account) => {
+        const result = await Swal.fire({
+            title: 'Delete Account?',
+            text: `"${account.name}" will be permanently deleted.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            cancelButtonColor: '#94a3b8',
+            confirmButtonText: 'Yes, delete it!',
+        });
+        if (!result.isConfirmed) return;
+        try {
+            await api.delete('/api/admin/accounts/delete', { data: { id: account.id } });
+            fetchAccounts(searchTerm);
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Account deleted!', showConfirmButton: false, timer: 1800, timerProgressBar: true });
+        } catch (error) {
+            console.error('Failed to delete account', error);
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to delete account.' });
         }
     };
 
@@ -139,11 +212,11 @@ const AccountsIndex = () => {
             {/* Page Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Account Management</h2>
-                    <p className="text-sm text-slate-500 mt-1">Manage your payment accounts (bKash, Bank, Cash, etc.).</p>
+                    <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Accounts Management</h2>
+                    <p className="text-sm text-slate-500 mt-1">Manage your bank accounts, mobile wallets, and cash reserves.</p>
                 </div>
                 <button
-                    onClick={() => setIsModalOpen(true)}
+                    onClick={() => setIsCreateOpen(true)}
                     className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm flex items-center gap-2 transition-colors"
                 >
                     <PlusCircle className="w-4 h-4" />
@@ -154,7 +227,7 @@ const AccountsIndex = () => {
             {/* Table Card */}
             <div className="bg-white rounded-xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 overflow-hidden">
                 {/* Toolbar */}
-                <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <div className="p-4 border-b border-slate-100 flex items-center bg-slate-50/50">
                     <div className="relative w-full max-w-sm">
                         <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
                         <input
@@ -172,52 +245,68 @@ const AccountsIndex = () => {
                     <table className="w-full text-left text-sm whitespace-nowrap">
                         <thead className="bg-slate-50 border-b border-slate-100">
                             <tr>
-                                <th className="px-6 py-4 font-semibold text-slate-600 w-1/2">Account Name</th>
-                                <th className="px-6 py-4 font-semibold text-slate-600 w-1/4">Description</th>
-                                <th className="px-6 py-4 font-semibold text-slate-600 w-1/8">Status</th>
-                                <th className="px-6 py-4 font-semibold text-slate-600 text-right w-1/8">Actions</th>
+                                <th className="px-6 py-4 font-semibold text-slate-600">Account Name</th>
+                                <th className="px-6 py-4 font-semibold text-slate-600">Description</th>
+                                <th className="px-6 py-4 font-semibold text-slate-600 text-right">Balance</th>
+                                <th className="px-6 py-4 font-semibold text-slate-600 text-center">Status</th>
+                                <th className="px-6 py-4 font-semibold text-slate-600 text-center">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {loading ? (
-                                <tr>
-                                    <td colSpan="4" className="px-6 py-8 text-center text-slate-400">Loading accounts...</td>
-                                </tr>
+                                <tr><td colSpan="5" className="px-6 py-10 text-center text-slate-400">Loading accounts...</td></tr>
                             ) : accounts.length === 0 ? (
                                 <tr>
-                                    <td colSpan="4" className="px-6 py-8 text-center text-slate-400">
+                                    <td colSpan="5" className="px-6 py-10 text-center">
                                         <div className="flex flex-col items-center gap-2">
                                             <Landmark className="w-8 h-8 text-slate-200" />
-                                            <p>No accounts found. Create your first account.</p>
+                                            <p className="text-slate-400">No accounts found. Create your first account.</p>
                                         </div>
                                     </td>
                                 </tr>
                             ) : (
                                 accounts.map(account => (
-                                    <tr key={account.id} className="hover:bg-slate-50/50 transition-colors group">
+                                    <tr key={account.id} className="hover:bg-slate-50/50 transition-colors">
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="h-8 w-8 rounded-lg flex items-center justify-center font-bold text-xs bg-blue-50 text-blue-600">
+                                                <div className="h-8 w-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 shrink-0">
                                                     <Landmark className="w-4 h-4" />
                                                 </div>
                                                 <span className="font-medium text-slate-800">{account.name}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <span className="text-sm text-slate-500">{account.description || '—'}</span>
+                                        <td className="px-6 py-4 text-sm text-slate-500 max-w-[160px] truncate">
+                                            {account.description || '—'}
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <span className="font-mono font-semibold text-slate-700">৳ {fmt(account.opening_balance)}</span>
+                                        </td>
+                                        <td className="px-6 py-4 text-center">
+                                            {account.status ? (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">
+                                                    <CheckCircle2 className="w-3 h-3" /> Active
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-500">
+                                                    <XCircle className="w-3 h-3" /> Inactive
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${account.status ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
-                                                {account.status ? 'Active' : 'Inactive'}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-right flex items-center gap-3 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <button className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
-                                                <Edit2 className="w-4 h-4" />
-                                            </button>
-                                            <button className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete">
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
+                                            <div className="flex items-center justify-center gap-2">
+                                                <button
+                                                    onClick={() => handleOpenEdit(account)}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors border border-blue-100"
+                                                >
+                                                    <Edit2 className="w-3.5 h-3.5" /> Edit
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDelete(account)}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors border border-rose-100"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))
@@ -226,21 +315,19 @@ const AccountsIndex = () => {
                     </table>
                 </div>
 
-                {/* Pagination Footer */}
+                {/* Footer */}
                 <div className="bg-slate-50 border-t border-slate-100 p-4 flex items-center justify-between text-sm text-slate-500">
-                    <div>Showing {accounts.length} results</div>
+                    <div>Showing {accounts.length} result{accounts.length !== 1 ? 's' : ''}</div>
                     <div className="flex gap-1">
-                        <button className="px-3 py-1 bg-white border border-slate-200 rounded text-slate-400 hover:bg-slate-50" disabled>Previous</button>
+                        <button className="px-3 py-1 bg-white border border-slate-200 rounded text-slate-400" disabled>Previous</button>
                         <button className="px-3 py-1 bg-white border border-slate-200 rounded text-slate-600 hover:bg-slate-50">Next</button>
                     </div>
                 </div>
             </div>
 
-            <AccountFormModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onSubmit={handleCreateAccount}
-            />
+            {/* Modals */}
+            <AccountModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSubmit={handleCreate} initialData={null} title="Add New Account" submitLabel="Create Account" />
+            <AccountModal isOpen={isEditOpen} onClose={() => { setIsEditOpen(false); setEditingAccount(null); }} onSubmit={handleUpdate} initialData={editingAccount} title="Edit Account" submitLabel="Save Changes" />
         </div>
     );
 };

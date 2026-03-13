@@ -13,6 +13,7 @@ class AccountResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
+            'opening_balance' => (float) $this->opening_balance,
             'status' => $this->status,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

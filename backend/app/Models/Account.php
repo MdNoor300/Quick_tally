@@ -9,6 +9,7 @@ class Account extends Model
     protected $fillable = [
         'name',
         'description',
+        'opening_balance',
         'status',
     ];
 

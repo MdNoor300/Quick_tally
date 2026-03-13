@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, Send, RefreshCw, TrendingUp, TrendingDown, ReceiptText, Trash2 } from 'lucide-react';
+import { Calendar, Send, RefreshCw, TrendingUp, TrendingDown, ReceiptText, Trash2, Edit2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import api from '../api/axios';
+import TransactionEditModal from '../components/TransactionEditModal';
 
 const DailyLedger = () => {
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -12,44 +13,51 @@ const DailyLedger = () => {
     const [summary, setSummary] = useState({ total_income: 0, total_expense: 0, net_balance: 0 });
     const [loading, setLoading] = useState(false);
 
-    // Income form state
-    const [incCategoryId, setIncCategoryId] = useState('');
+    // Edit modal state
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [selectedTransaction, setSelectedTransaction] = useState(null);
+
+    // ── Income form ──────────────────────────────────────────────────────────
+    const [incAccountId,   setIncAccountId]   = useState('');
+    const [incCategoryId,  setIncCategoryId]  = useState('');
     const [incDescription, setIncDescription] = useState('');
-    const [incAmount, setIncAmount] = useState('');
-    const [incSubmitting, setIncSubmitting] = useState(false);
+    const [incAmount,      setIncAmount]      = useState('');
+    const [incSubmitting,  setIncSubmitting]  = useState(false);
 
-    // Expense form state
-    const [expAccountId, setExpAccountId] = useState('');
-    const [expCategoryId, setExpCategoryId] = useState('');
+    // ── Expense form ─────────────────────────────────────────────────────────
+    const [expAccountId,   setExpAccountId]   = useState('');
+    const [expCategoryId,  setExpCategoryId]  = useState('');
     const [expDescription, setExpDescription] = useState('');
-    const [expAmount, setExpAmount] = useState('');
-    const [expSubmitting, setExpSubmitting] = useState(false);
+    const [expAmount,      setExpAmount]      = useState('');
+    const [expSubmitting,  setExpSubmitting]  = useState(false);
 
-    // Refs for keyboard nav
     const incDescRef = useRef(null);
     const incAmtRef  = useRef(null);
     const expDescRef = useRef(null);
     const expAmtRef  = useRef(null);
 
-    // ── Fetch worksheet data ─────────────────────────────────────────────────
+    // ── Fetch ────────────────────────────────────────────────────────────────
     const fetchData = async () => {
         setLoading(true);
         try {
             const res = await api.get(`/api/admin/daily-worksheet?date=${date}`);
             const d = res.data?.data;
-            setSectors(Array.isArray(d?.sectors)   ? d.sectors  : []);
-            setAccounts(Array.isArray(d?.accounts)  ? d.accounts : []);
+            const sectorList  = Array.isArray(d?.sectors)  ? d.sectors  : [];
+            const accountList = Array.isArray(d?.accounts) ? d.accounts : [];
+
+            setSectors(sectorList);
+            setAccounts(accountList);
             setTodayIncomes(d?.today_incomes  ? [...d.today_incomes]  : []);
             setTodayExpenses(d?.today_expenses ? [...d.today_expenses] : []);
             setSummary(d?.summary || { total_income: 0, total_expense: 0, net_balance: 0 });
 
-            // Seed default selects on first load
-            if (d?.sectors?.length > 0) {
-                if (!incCategoryId) setIncCategoryId(d.sectors[0].id);
-                if (!expCategoryId) setExpCategoryId(d.sectors[0].id);
+            if (sectorList.length > 0) {
+                if (!incCategoryId) setIncCategoryId(String(sectorList[0].id));
+                if (!expCategoryId) setExpCategoryId(String(sectorList[0].id));
             }
-            if (d?.accounts?.length > 0) {
-                if (!expAccountId) setExpAccountId(d.accounts[0].id);
+            if (accountList.length > 0) {
+                if (!incAccountId) setIncAccountId(String(accountList[0].id));
+                if (!expAccountId) setExpAccountId(String(accountList[0].id));
             }
         } catch (error) {
             console.error('Failed to fetch worksheet data', error);
@@ -64,21 +72,22 @@ const DailyLedger = () => {
         if (e.key === 'Enter') { e.preventDefault(); nextRef?.current?.focus(); }
     };
 
-    // ── Add Transaction (with SweetAlert confirm) ────────────────────────────
+    const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
+
+    // ── Add Income ────────────────────────────────────────────────────────────
     const handleAddIncome = async (e) => {
         e.preventDefault();
         if (!incAmount || isNaN(incAmount)) return;
 
         const result = await Swal.fire({
-            title: 'Confirm Entry',
-            text: 'Are you sure you want to add this income transaction?',
+            title: 'Confirm Income Entry',
+            text: `Add ৳ ${fmt(incAmount)} as income?`,
             icon: 'question',
             showCancelButton: true,
             confirmButtonColor: '#059669',
             cancelButtonColor: '#94a3b8',
             confirmButtonText: 'Yes, add it!',
         });
-
         if (!result.isConfirmed) return;
 
         setIncSubmitting(true);
@@ -86,40 +95,36 @@ const DailyLedger = () => {
             await api.post('/api/admin/transactions', {
                 date,
                 type: 'Income',
+                account_id: incAccountId,
                 debit_sector_id: incCategoryId,
                 amount: incAmount,
                 description: incDescription || 'Income',
             });
-            setIncDescription('');
-            setIncAmount('');
+            setIncDescription(''); setIncAmount('');
             incDescRef.current?.focus();
             await fetchData();
-            Swal.fire({
-                toast: true, position: 'top-end', icon: 'success',
-                title: 'Income added!', showConfirmButton: false, timer: 1800, timerProgressBar: true,
-            });
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Income added!', showConfirmButton: false, timer: 1800, timerProgressBar: true });
         } catch (error) {
-            console.error('Failed to add income', error);
-            Swal.fire({ icon: 'error', title: 'Failed', text: 'Could not add income. Please try again.' });
+            Swal.fire({ icon: 'error', title: 'Failed', text: 'Could not add income.' });
         } finally {
             setIncSubmitting(false);
         }
     };
 
+    // ── Add Expense ───────────────────────────────────────────────────────────
     const handleAddExpense = async (e) => {
         e.preventDefault();
         if (!expAmount || isNaN(expAmount)) return;
 
         const result = await Swal.fire({
-            title: 'Confirm Entry',
-            text: 'Are you sure you want to add this expense transaction?',
+            title: 'Confirm Expense Entry',
+            text: `Add ৳ ${fmt(expAmount)} as expense?`,
             icon: 'question',
             showCancelButton: true,
             confirmButtonColor: '#2563eb',
             cancelButtonColor: '#94a3b8',
             confirmButtonText: 'Yes, add it!',
         });
-
         if (!result.isConfirmed) return;
 
         setExpSubmitting(true);
@@ -132,23 +137,18 @@ const DailyLedger = () => {
                 amount: expAmount,
                 description: expDescription || 'Expense',
             });
-            setExpDescription('');
-            setExpAmount('');
+            setExpDescription(''); setExpAmount('');
             expDescRef.current?.focus();
             await fetchData();
-            Swal.fire({
-                toast: true, position: 'top-end', icon: 'success',
-                title: 'Expense added!', showConfirmButton: false, timer: 1800, timerProgressBar: true,
-            });
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Expense added!', showConfirmButton: false, timer: 1800, timerProgressBar: true });
         } catch (error) {
-            console.error('Failed to add expense', error);
-            Swal.fire({ icon: 'error', title: 'Failed', text: 'Could not add expense. Please try again.' });
+            Swal.fire({ icon: 'error', title: 'Failed', text: 'Could not add expense.' });
         } finally {
             setExpSubmitting(false);
         }
     };
 
-    // ── Delete Transaction ───────────────────────────────────────────────────
+    // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteTransaction = async (transactionId) => {
         const result = await Swal.fire({
             title: 'Are you sure?',
@@ -159,25 +159,67 @@ const DailyLedger = () => {
             cancelButtonColor: '#94a3b8',
             confirmButtonText: 'Yes, delete it!',
         });
-
         if (!result.isConfirmed) return;
 
         try {
-            await api.delete('/api/admin/transactions/delete', {
-                data: { id: transactionId }
-            });
+            await api.delete('/api/admin/transactions/delete', { data: { id: transactionId } });
             await fetchData();
-            Swal.fire({
-                toast: true, position: 'top-end', icon: 'success',
-                title: 'Transaction deleted!', showConfirmButton: false, timer: 1800, timerProgressBar: true,
-            });
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Transaction deleted!', showConfirmButton: false, timer: 1800, timerProgressBar: true });
         } catch (error) {
-            console.error('Failed to delete transaction', error);
             Swal.fire({ icon: 'error', title: 'Failed', text: 'Could not delete the transaction.' });
         }
     };
 
-    const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
+    // ── Open Edit Modal ───────────────────────────────────────────────────────
+    const handleOpenEdit = (transaction) => {
+        setSelectedTransaction(transaction);
+        setIsEditModalOpen(true);
+    };
+
+    // ── Submit Edit ───────────────────────────────────────────────────────────
+    const handleEditSubmit = async (updatedData) => {
+        try {
+            await api.patch(`/api/admin/transactions/${updatedData.id}`, {
+                date:            updatedData.date  || selectedTransaction?.date,
+                type:            updatedData.type,
+                account_id:      updatedData.account_id,
+                debit_sector_id: updatedData.debit_sector_id,
+                description:     updatedData.description,
+                amount:          updatedData.amount,
+            });
+            setIsEditModalOpen(false);
+            setSelectedTransaction(null);
+            await fetchData();
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Transaction updated!', showConfirmButton: false, timer: 1800, timerProgressBar: true });
+        } catch (error) {
+            console.error('Failed to update transaction', error);
+            Swal.fire({ icon: 'error', title: 'Failed', text: 'Could not update the transaction.' });
+        }
+    };
+
+    // ── Shared styles ─────────────────────────────────────────────────────────
+    const selectCls = (focusColor) =>
+        `w-full bg-slate-50 border border-slate-200 focus:bg-white ${focusColor} outline-none text-xs font-medium py-2 px-2 text-slate-700 rounded-lg transition-colors`;
+
+    // ── Action buttons (Edit + Delete) ────────────────────────────────────────
+    const RowActions = ({ row }) => (
+        <div className="flex items-center justify-center gap-1">
+            <button
+                onClick={() => handleOpenEdit(row)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                title="Edit"
+            >
+                <Edit2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+                onClick={() => handleDeleteTransaction(row.id)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
+                title="Delete"
+            >
+                <Trash2 className="w-3.5 h-3.5" />
+            </button>
+        </div>
+    );
 
     return (
         <div className="space-y-6">
@@ -220,11 +262,9 @@ const DailyLedger = () => {
             {/* ── Split Screen ────────────────────────────────────────────── */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                {/* ═══════════════════════════════════════════════════════════
-                    LEFT: INCOME ENTRY
-                ═══════════════════════════════════════════════════════════ */}
+                {/* ═══════════ LEFT: INCOME ═══════════════════════════════════ */}
                 <div className="bg-white rounded-xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 overflow-hidden flex flex-col" style={{ minHeight: '520px' }}>
-                    {/* Card Header */}
+                    {/* Header */}
                     <div className="border-b border-emerald-100 p-4 bg-emerald-50/60 flex items-center gap-2">
                         <div className="h-7 w-7 bg-emerald-100 rounded-lg flex items-center justify-center">
                             <TrendingUp className="w-4 h-4 text-emerald-600" />
@@ -235,65 +275,39 @@ const DailyLedger = () => {
                         </div>
                     </div>
 
-                    {/* Entry Form */}
-                    <div className="p-4 border-b border-slate-100 bg-white">
-                        <form onSubmit={handleAddIncome} className="flex gap-2 items-end">
-                            {/* Category */}
-                            <div className="flex-1 min-w-0">
-                                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Category</label>
-                                <select
-                                    value={incCategoryId}
-                                    onChange={(e) => setIncCategoryId(e.target.value)}
-                                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-400 outline-none text-xs font-medium py-2 px-2 text-slate-700 rounded-lg transition-colors"
-                                >
-                                    {sectors.length === 0
-                                        ? <option value="">No categories</option>
-                                        : sectors.map(s => <option key={s.id} value={s.id}>{s.name}</option>)
-                                    }
+                    {/* Form */}
+                    <div className="p-4 border-b border-slate-100">
+                        <form onSubmit={handleAddIncome} className="flex gap-2 items-end flex-wrap">
+                            <div className="w-[22%] min-w-[70px]">
+                                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Account</label>
+                                <select value={incAccountId} onChange={(e) => setIncAccountId(e.target.value)} className={selectCls('focus:border-emerald-400')}>
+                                    {accounts.length === 0 ? <option value="">No accounts</option> : accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                                 </select>
                             </div>
-
-                            {/* Description */}
-                            <div className="flex-1 min-w-0">
+                            <div className="w-[22%] min-w-[70px]">
+                                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Category</label>
+                                <select value={incCategoryId} onChange={(e) => setIncCategoryId(e.target.value)} className={selectCls('focus:border-emerald-400')}>
+                                    {sectors.length === 0 ? <option value="">No categories</option> : sectors.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                                </select>
+                            </div>
+                            <div className="flex-1 min-w-[70px]">
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Note</label>
-                                <input
-                                    ref={incDescRef}
-                                    type="text"
-                                    placeholder="Optional note..."
-                                    value={incDescription}
-                                    onChange={(e) => setIncDescription(e.target.value)}
-                                    onKeyDown={(e) => handleKeyDown(e, incAmtRef)}
+                                <input ref={incDescRef} type="text" placeholder="Optional note..." value={incDescription}
+                                    onChange={(e) => setIncDescription(e.target.value)} onKeyDown={(e) => handleKeyDown(e, incAmtRef)}
                                     className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-400 outline-none text-xs py-2 px-2 text-slate-800 rounded-lg transition-colors placeholder:text-slate-300"
                                 />
                             </div>
-
-                            {/* Amount */}
-                            <div className="w-24 shrink-0">
+                            <div className="w-20 shrink-0">
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Amount</label>
-                                <input
-                                    ref={incAmtRef}
-                                    type="number"
-                                    placeholder="0.00"
-                                    required
-                                    min="0.01"
-                                    step="any"
-                                    value={incAmount}
-                                    onChange={(e) => setIncAmount(e.target.value)}
+                                <input ref={incAmtRef} type="number" placeholder="0.00" required min="0.01" step="any"
+                                    value={incAmount} onChange={(e) => setIncAmount(e.target.value)}
                                     className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-400 outline-none text-xs py-2 px-2 text-right font-mono font-bold text-slate-800 rounded-lg transition-colors"
                                 />
                             </div>
-
-                            {/* Submit */}
-                            <button
-                                type="submit"
-                                disabled={incSubmitting}
+                            <button type="submit" disabled={incSubmitting}
                                 className="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-lg px-3 py-2 flex items-center justify-center h-[34px] transition-all shadow-sm disabled:opacity-50"
-                                title="Add Income"
                             >
-                                {incSubmitting
-                                    ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                    : <Send className="w-3.5 h-3.5" />
-                                }
+                                {incSubmitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                             </button>
                         </form>
                     </div>
@@ -303,20 +317,19 @@ const DailyLedger = () => {
                         <table className="w-full text-left text-xs">
                             <thead className="bg-slate-50 border-b border-slate-100 sticky top-0 z-10">
                                 <tr>
-                                    <th className="py-3 px-4 font-bold text-slate-500 uppercase tracking-wide">Category</th>
-                                    <th className="py-3 px-4 font-bold text-slate-500 uppercase tracking-wide">Note</th>
-                                    <th className="py-3 px-4 font-bold text-slate-500 uppercase tracking-wide text-right">Amount</th>
-                                    <th className="py-3 px-2 w-8"></th>
+                                    <th className="py-3 px-3 font-bold text-slate-500 uppercase tracking-wide">Account</th>
+                                    <th className="py-3 px-3 font-bold text-slate-500 uppercase tracking-wide">Category</th>
+                                    <th className="py-3 px-3 font-bold text-slate-500 uppercase tracking-wide">Note</th>
+                                    <th className="py-3 px-3 font-bold text-slate-500 uppercase tracking-wide text-right">Amount</th>
+                                    <th className="py-3 px-2 w-16 text-center font-bold text-slate-500 uppercase tracking-wide">Act.</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
                                 {loading && todayIncomes.length === 0 ? (
-                                    <tr><td colSpan="4" className="py-10 text-center">
-                                        <RefreshCw className="w-5 h-5 text-slate-200 animate-spin mx-auto" />
-                                    </td></tr>
+                                    <tr><td colSpan="5" className="py-10 text-center"><RefreshCw className="w-5 h-5 text-slate-200 animate-spin mx-auto" /></td></tr>
                                 ) : todayIncomes.length === 0 ? (
                                     <tr>
-                                        <td colSpan="4" className="py-14 text-center">
+                                        <td colSpan="5" className="py-14 text-center">
                                             <TrendingUp className="w-8 h-8 text-slate-100 mx-auto mb-2" />
                                             <p className="text-slate-400 text-sm font-medium">No income recorded yet</p>
                                             <p className="text-slate-300 text-xs mt-1">Use the form above to add income</p>
@@ -324,25 +337,12 @@ const DailyLedger = () => {
                                     </tr>
                                 ) : (
                                     todayIncomes.map((t, idx) => (
-                                        <tr key={t.id ?? idx} className="hover:bg-emerald-50/30 transition-colors group">
-                                            <td className="py-3 px-4 font-semibold text-slate-700 truncate max-w-[90px]">
-                                                {t.debit_sector?.name || t.credit_sector?.name || '—'}
-                                            </td>
-                                            <td className="py-3 px-4 text-slate-500 truncate max-w-[110px]">
-                                                {t.description || '—'}
-                                            </td>
-                                            <td className="py-3 px-4 text-right font-mono font-bold text-emerald-600">
-                                                +{fmt(t.amount)}
-                                            </td>
-                                            <td className="py-3 px-2 text-center">
-                                                <button
-                                                    onClick={() => handleDeleteTransaction(t.id)}
-                                                    className="p-1 rounded text-slate-200 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Delete"
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
-                                            </td>
+                                        <tr key={t.id ?? idx} className="hover:bg-emerald-50/30 transition-colors">
+                                            <td className="py-3 px-3 font-semibold text-slate-600 truncate max-w-[65px]">{t.account?.name || '—'}</td>
+                                            <td className="py-3 px-3 font-semibold text-slate-700 truncate max-w-[65px]">{t.debit_sector?.name || t.credit_sector?.name || '—'}</td>
+                                            <td className="py-3 px-3 text-slate-500 truncate max-w-[75px]">{t.description || '—'}</td>
+                                            <td className="py-3 px-3 text-right font-mono font-bold text-emerald-600 whitespace-nowrap">+{fmt(t.amount)}</td>
+                                            <td className="py-3 px-2"><RowActions row={t} /></td>
                                         </tr>
                                     ))
                                 )}
@@ -350,18 +350,16 @@ const DailyLedger = () => {
                         </table>
                     </div>
 
-                    {/* Income Footer */}
+                    {/* Footer */}
                     <div className="border-t border-slate-100 px-4 py-3 bg-emerald-50/50 flex justify-between items-center">
                         <span className="text-xs font-semibold text-slate-500">{todayIncomes.length} transaction{todayIncomes.length !== 1 ? 's' : ''}</span>
                         <span className="font-black text-emerald-600 font-mono text-sm">৳ {fmt(summary.total_income)}</span>
                     </div>
                 </div>
 
-                {/* ═══════════════════════════════════════════════════════════
-                    RIGHT: EXPENSE ENTRY
-                ═══════════════════════════════════════════════════════════ */}
+                {/* ═══════════ RIGHT: EXPENSE ═════════════════════════════════ */}
                 <div className="bg-white rounded-xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 overflow-hidden flex flex-col" style={{ minHeight: '520px' }}>
-                    {/* Card Header */}
+                    {/* Header */}
                     <div className="border-b border-rose-100 p-4 bg-rose-50/60 flex items-center gap-2">
                         <div className="h-7 w-7 bg-rose-100 rounded-lg flex items-center justify-center">
                             <TrendingDown className="w-4 h-4 text-rose-600" />
@@ -372,80 +370,39 @@ const DailyLedger = () => {
                         </div>
                     </div>
 
-                    {/* Entry Form */}
-                    <div className="p-4 border-b border-slate-100 bg-white">
+                    {/* Form */}
+                    <div className="p-4 border-b border-slate-100">
                         <form onSubmit={handleAddExpense} className="flex gap-2 items-end flex-wrap">
-                            {/* Account */}
                             <div className="w-[22%] min-w-[70px]">
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Account</label>
-                                <select
-                                    value={expAccountId}
-                                    onChange={(e) => setExpAccountId(e.target.value)}
-                                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-400 outline-none text-xs font-medium py-2 px-2 text-slate-700 rounded-lg transition-colors"
-                                >
-                                    {accounts.length === 0
-                                        ? <option value="">No accounts</option>
-                                        : accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)
-                                    }
+                                <select value={expAccountId} onChange={(e) => setExpAccountId(e.target.value)} className={selectCls('focus:border-rose-400')}>
+                                    {accounts.length === 0 ? <option value="">No accounts</option> : accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                                 </select>
                             </div>
-
-                            {/* Category */}
                             <div className="w-[22%] min-w-[70px]">
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Category</label>
-                                <select
-                                    value={expCategoryId}
-                                    onChange={(e) => setExpCategoryId(e.target.value)}
-                                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-400 outline-none text-xs font-medium py-2 px-2 text-slate-700 rounded-lg transition-colors"
-                                >
-                                    {sectors.length === 0
-                                        ? <option value="">No categories</option>
-                                        : sectors.map(s => <option key={s.id} value={s.id}>{s.name}</option>)
-                                    }
+                                <select value={expCategoryId} onChange={(e) => setExpCategoryId(e.target.value)} className={selectCls('focus:border-rose-400')}>
+                                    {sectors.length === 0 ? <option value="">No categories</option> : sectors.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                                 </select>
                             </div>
-
-                            {/* Description */}
                             <div className="flex-1 min-w-[70px]">
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Note</label>
-                                <input
-                                    ref={expDescRef}
-                                    type="text"
-                                    placeholder="Optional note..."
-                                    value={expDescription}
-                                    onChange={(e) => setExpDescription(e.target.value)}
-                                    onKeyDown={(e) => handleKeyDown(e, expAmtRef)}
+                                <input ref={expDescRef} type="text" placeholder="Optional note..." value={expDescription}
+                                    onChange={(e) => setExpDescription(e.target.value)} onKeyDown={(e) => handleKeyDown(e, expAmtRef)}
                                     className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-400 outline-none text-xs py-2 px-2 text-slate-800 rounded-lg transition-colors placeholder:text-slate-300"
                                 />
                             </div>
-
-                            {/* Amount */}
                             <div className="w-20 shrink-0">
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Amount</label>
-                                <input
-                                    ref={expAmtRef}
-                                    type="number"
-                                    placeholder="0.00"
-                                    required
-                                    min="0.01"
-                                    step="any"
-                                    value={expAmount}
-                                    onChange={(e) => setExpAmount(e.target.value)}
+                                <input ref={expAmtRef} type="number" placeholder="0.00" required min="0.01" step="any"
+                                    value={expAmount} onChange={(e) => setExpAmount(e.target.value)}
                                     className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-400 outline-none text-xs py-2 px-2 text-right font-mono font-bold text-slate-800 rounded-lg transition-colors"
                                 />
                             </div>
-
-                            {/* Submit */}
-                            <button
-                                type="submit"
-                                disabled={expSubmitting}
+                            <button type="submit" disabled={expSubmitting}
                                 className="shrink-0 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-lg px-3 py-2 flex items-center justify-center h-[34px] transition-all shadow-sm disabled:opacity-50"
-                                title="Add Expense"
                             >
-                                {expSubmitting
-                                    ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                    : <Send className="w-3.5 h-3.5" />
-                                }
+                                {expSubmitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                             </button>
                         </form>
                     </div>
@@ -455,18 +412,16 @@ const DailyLedger = () => {
                         <table className="w-full text-left text-xs">
                             <thead className="bg-slate-50 border-b border-slate-100 sticky top-0 z-10">
                                 <tr>
-                                    <th className="py-3 px-4 font-bold text-slate-500 uppercase tracking-wide">Account</th>
-                                    <th className="py-3 px-4 font-bold text-slate-500 uppercase tracking-wide">Category</th>
-                                    <th className="py-3 px-4 font-bold text-slate-500 uppercase tracking-wide">Note</th>
-                                    <th className="py-3 px-4 font-bold text-slate-500 uppercase tracking-wide text-right">Amount</th>
-                                    <th className="py-3 px-2 w-8"></th>
+                                    <th className="py-3 px-3 font-bold text-slate-500 uppercase tracking-wide">Account</th>
+                                    <th className="py-3 px-3 font-bold text-slate-500 uppercase tracking-wide">Category</th>
+                                    <th className="py-3 px-3 font-bold text-slate-500 uppercase tracking-wide">Note</th>
+                                    <th className="py-3 px-3 font-bold text-slate-500 uppercase tracking-wide text-right">Amount</th>
+                                    <th className="py-3 px-2 w-16 text-center font-bold text-slate-500 uppercase tracking-wide">Act.</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
                                 {loading && todayExpenses.length === 0 ? (
-                                    <tr><td colSpan="5" className="py-10 text-center">
-                                        <RefreshCw className="w-5 h-5 text-slate-200 animate-spin mx-auto" />
-                                    </td></tr>
+                                    <tr><td colSpan="5" className="py-10 text-center"><RefreshCw className="w-5 h-5 text-slate-200 animate-spin mx-auto" /></td></tr>
                                 ) : todayExpenses.length === 0 ? (
                                     <tr>
                                         <td colSpan="5" className="py-14 text-center">
@@ -477,28 +432,12 @@ const DailyLedger = () => {
                                     </tr>
                                 ) : (
                                     todayExpenses.map((t, idx) => (
-                                        <tr key={t.id ?? idx} className="hover:bg-rose-50/30 transition-colors group">
-                                            <td className="py-3 px-4 font-semibold text-slate-600 truncate max-w-[75px]">
-                                                {t.account?.name || '—'}
-                                            </td>
-                                            <td className="py-3 px-4 font-semibold text-slate-700 truncate max-w-[75px]">
-                                                {t.debit_sector?.name || t.credit_sector?.name || '—'}
-                                            </td>
-                                            <td className="py-3 px-4 text-slate-500 truncate max-w-[90px]">
-                                                {t.description || '—'}
-                                            </td>
-                                            <td className="py-3 px-4 text-right font-mono font-bold text-rose-600">
-                                                {fmt(t.amount)}
-                                            </td>
-                                            <td className="py-3 px-2 text-center">
-                                                <button
-                                                    onClick={() => handleDeleteTransaction(t.id)}
-                                                    className="p-1 rounded text-slate-200 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Delete"
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
-                                            </td>
+                                        <tr key={t.id ?? idx} className="hover:bg-rose-50/30 transition-colors">
+                                            <td className="py-3 px-3 font-semibold text-slate-600 truncate max-w-[65px]">{t.account?.name || '—'}</td>
+                                            <td className="py-3 px-3 font-semibold text-slate-700 truncate max-w-[65px]">{t.debit_sector?.name || t.credit_sector?.name || '—'}</td>
+                                            <td className="py-3 px-3 text-slate-500 truncate max-w-[75px]">{t.description || '—'}</td>
+                                            <td className="py-3 px-3 text-right font-mono font-bold text-rose-600 whitespace-nowrap">{fmt(t.amount)}</td>
+                                            <td className="py-3 px-2"><RowActions row={t} /></td>
                                         </tr>
                                     ))
                                 )}
@@ -506,7 +445,7 @@ const DailyLedger = () => {
                         </table>
                     </div>
 
-                    {/* Expense Footer */}
+                    {/* Footer */}
                     <div className="border-t border-slate-100 px-4 py-3 bg-rose-50/50 flex justify-between items-center">
                         <span className="text-xs font-semibold text-slate-500">{todayExpenses.length} transaction{todayExpenses.length !== 1 ? 's' : ''}</span>
                         <span className="font-black text-rose-600 font-mono text-sm">৳ {fmt(summary.total_expense)}</span>
@@ -514,6 +453,16 @@ const DailyLedger = () => {
                 </div>
 
             </div>
+
+            {/* ── Edit Modal ───────────────────────────────────────────────── */}
+            <TransactionEditModal
+                isOpen={isEditModalOpen}
+                onClose={() => { setIsEditModalOpen(false); setSelectedTransaction(null); }}
+                onSubmit={handleEditSubmit}
+                transaction={selectedTransaction}
+                accounts={accounts}
+                sectors={sectors}
+            />
         </div>
     );
 };

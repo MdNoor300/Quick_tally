@@ -28,6 +28,7 @@ class AccountService {
         $data = [
             'name' => $request->name,
             'description' => $request->description,
+            'opening_balance' => $request->opening_balance ?? 0.00,
             'status' => $request->status ?? 1,
         ];
 
@@ -48,6 +49,7 @@ class AccountService {
         $data = [
             'name' => $request->name,
             'description' => $request->description,
+            'opening_balance' => $request->opening_balance ?? $account->opening_balance,
             'status' => $request->status ?? $account->status,
         ];
 

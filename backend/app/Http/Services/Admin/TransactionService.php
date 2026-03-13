@@ -8,8 +8,21 @@ use App\Models\Transaction;
 use App\Models\Sector;
 use App\Models\Account;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class TransactionService {
+    /**
+     * Adjust an account's opening_balance based on transaction type.
+     * direction: +1 to apply, -1 to revert.
+     */
+    private function adjustBalance(Account $account, string $type, float $amount, int $direction): void
+    {
+        if ($type === 'Income') {
+            $account->increment('opening_balance', $amount * $direction);
+        } else {
+            $account->decrement('opening_balance', $amount * $direction);
+        }
+    }
     public function index($request) {
         $sort_by = $request->sort_by ?? 'date';
         $dir = $request->dir ?? 'desc';
@@ -42,36 +55,42 @@ class TransactionService {
 
     public function store($request) {
         $credit_sector_id = $request->credit_sector_id;
-        $debit_sector_id = $request->debit_sector_id;
+        $debit_sector_id  = $request->debit_sector_id;
 
         if (!$credit_sector_id) {
-            $equitySector = Sector::firstOrCreate(
-                ['name' => 'Cash/Equity'],
-                ['status' => 1]
-            );
+            $equitySector     = Sector::firstOrCreate(['name' => 'Cash/Equity'], ['status' => 1]);
             $credit_sector_id = $equitySector->id;
         }
 
         if (!$debit_sector_id) {
-            $equitySector = Sector::firstOrCreate(
-                ['name' => 'Cash/Equity'],
-                ['status' => 1]
-            );
+            $equitySector    = Sector::firstOrCreate(['name' => 'Cash/Equity'], ['status' => 1]);
             $debit_sector_id = $equitySector->id;
         }
 
-        $data = [
-            'date' => $request->date,
-            'type' => $request->type ?? 'Expense',
-            'account_id' => $request->account_id,
-            'credit_sector_id' => $credit_sector_id,
-            'debit_sector_id' => $debit_sector_id,
-            'amount' => $request->amount,
-            'description' => $request->description,
-        ];
+        $type      = $request->type ?? 'Expense';
+        $amount    = (float) $request->amount;
+        $accountId = $request->account_id;
 
         try {
-            $transaction = Transaction::create($data);
+            $transaction = DB::transaction(function () use ($request, $credit_sector_id, $debit_sector_id, $type, $amount, $accountId) {
+                $tx = Transaction::create([
+                    'date'             => $request->date,
+                    'type'             => $type,
+                    'account_id'       => $accountId,
+                    'credit_sector_id' => $credit_sector_id,
+                    'debit_sector_id'  => $debit_sector_id,
+                    'amount'           => $amount,
+                    'description'      => $request->description,
+                ]);
+
+                // Adjust account balance
+                if ($accountId && $account = Account::find($accountId)) {
+                    $this->adjustBalance($account, $type, $amount, +1);
+                }
+
+                return $tx;
+            });
+
             return successResponse(__('Transaction created successfully'), new TransactionResource($transaction));
         } catch (\Exception $e) {
             return errorResponse($e->getMessage());
@@ -85,7 +104,15 @@ class TransactionService {
         }
 
         try {
-            $transaction->delete();
+            DB::transaction(function () use ($transaction) {
+                // Revert balance before deleting
+                if ($transaction->account_id && $account = Account::find($transaction->account_id)) {
+                    $this->adjustBalance($account, $transaction->type, (float) $transaction->amount, -1);
+                }
+
+                $transaction->delete();
+            });
+
             return successResponse(__('Transaction deleted successfully'));
         } catch (\Exception $e) {
             return errorResponse($e->getMessage());
@@ -126,36 +153,56 @@ class TransactionService {
         }
 
         $credit_sector_id = $request->credit_sector_id;
-        $debit_sector_id = $request->debit_sector_id;
+        $debit_sector_id  = $request->debit_sector_id;
 
         if (!$credit_sector_id) {
-            $equitySector = Sector::firstOrCreate(
-                ['name' => 'Cash/Equity'],
-                ['status' => 1]
-            );
+            $equitySector     = Sector::firstOrCreate(['name' => 'Cash/Equity'], ['status' => 1]);
             $credit_sector_id = $equitySector->id;
         }
 
         if (!$debit_sector_id) {
-            $equitySector = Sector::firstOrCreate(
-                ['name' => 'Cash/Equity'],
-                ['status' => 1]
-            );
+            $equitySector    = Sector::firstOrCreate(['name' => 'Cash/Equity'], ['status' => 1]);
             $debit_sector_id = $equitySector->id;
         }
 
-        $data = [
-            'date' => $request->date,
-            'type' => $request->type ?? $transaction->type,
-            'account_id' => $request->account_id ?? $transaction->account_id,
-            'credit_sector_id' => $credit_sector_id,
-            'debit_sector_id' => $debit_sector_id,
-            'amount' => $request->amount,
-            'description' => $request->description,
-        ];
+        // Capture original snapshot before overwriting
+        $origAccountId = $transaction->account_id;
+        $origType      = $transaction->type;
+        $origAmount    = (float) $transaction->amount;
+
+        $newAccountId  = $request->account_id ?? $origAccountId;
+        $newType       = $request->type       ?? $origType;
+        $newAmount     = (float) ($request->amount ?? $origAmount);
 
         try {
-            $transaction->update($data);
+            DB::transaction(function () use (
+                $transaction, $credit_sector_id, $debit_sector_id,
+                $origAccountId, $origType, $origAmount,
+                $newAccountId,  $newType,  $newAmount, $request
+            ) {
+                // 1. Revert original account's balance
+                if ($origAccountId && $origAccount = Account::find($origAccountId)) {
+                    $this->adjustBalance($origAccount, $origType, $origAmount, -1);
+                }
+
+                // 2. Apply new balance on (possibly new) account
+                if ($newAccountId && $newAccount = Account::find($newAccountId)) {
+                    $this->adjustBalance($newAccount, $newType, $newAmount, +1);
+                }
+
+                // 3. Persist transaction
+                $transaction->update([
+                    'date'             => $request->date             ?? $transaction->date,
+                    'type'             => $newType,
+                    'account_id'       => $newAccountId,
+                    'credit_sector_id' => $credit_sector_id,
+                    'debit_sector_id'  => $debit_sector_id,
+                    'amount'           => $newAmount,
+                    'description'      => $request->description      ?? $transaction->description,
+                ]);
+            });
+
+            $transaction->refresh();
             return successResponse(__('Transaction updated successfully'), new TransactionResource($transaction));
         } catch (\Exception $e) {
             return errorResponse($e->getMessage());

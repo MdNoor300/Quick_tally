@@ -47,7 +47,7 @@ class SectorService {
 
         $data = [
             'name' => $request->name,
-            'type' => $request->type,
+            'description' => $request->description,
             'status' => $request->status ?? $sector->status,
         ];
 
