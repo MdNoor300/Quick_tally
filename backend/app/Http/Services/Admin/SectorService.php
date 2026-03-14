@@ -15,7 +15,7 @@ class SectorService {
         $data = Sector::query();
 
         $data->when(!empty(request('search')), function ($q) use ($request) {
-            return $q->where('name', 'like', '%' . $request->search . '%');
+            return $q->where('name', 'ilike', '%' . $request->search . '%');
         });
 
         $data = $data->orderBy($sort_by, $dir)->paginate($per_page);
