@@ -134,7 +134,7 @@ const AdminLayout = () => {
                                         className="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50 transition-colors w-full text-left"
                                     >
                                         <LogOut className="w-4 h-4" />
-                                        Secure Logout
+                                        Logout
                                     </button>
                                 </div>
                             )}
