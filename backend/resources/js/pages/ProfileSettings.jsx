@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useAuth } from '../components/AuthContext';
-import { UserCog, Lock, Save, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { UserCog, Lock, Save, ShieldCheck, Eye, EyeOff, LogOut } from 'lucide-react';
 import api from '../api/axios';
 
 const ProfileSettings = () => {
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     
     const [name, setName] = useState(user?.name || '');
     const [email, setEmail] = useState(user?.email || '');
@@ -49,8 +49,12 @@ const ProfileSettings = () => {
     return (
         <div className="max-w-3xl mx-auto space-y-6">
             <div className="mb-6">
-                <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Profile Settings</h2>
-                <p className="text-sm text-slate-500 mt-1">Manage your administrative details and security credentials.</p>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Profile Settings</h2>
+                        <p className="text-sm text-slate-500 mt-1">Manage your administrative details and security credentials.</p>
+                    </div>
+                </div>
             </div>
 
             <div className="bg-white rounded-xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 overflow-hidden">
