@@ -6,12 +6,16 @@ use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\SectorController;
 use App\Http\Controllers\Admin\DailyBalanceController;
 use App\Http\Controllers\Admin\TransactionController;
+use App\Http\Controllers\Admin\DashboardController;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
 Route::prefix('admin')->group(function () {
+    // Dashboard Analytics
+    Route::get('dashboard/stats', [DashboardController::class, 'index']);
+
     // Accounts
     Route::get('accounts', [AccountController::class, 'index']);
     Route::post('accounts', [AccountController::class, 'store']);
@@ -36,7 +40,7 @@ Route::prefix('admin')->group(function () {
     Route::delete('transactions/delete', [TransactionController::class, 'delete']);
     Route::get('transactions/report', [TransactionController::class, 'report']);
 
-    // New Reporting & Worksheet Routes
+    // Reporting & Worksheet Routes
     Route::get('daily-worksheet', [TransactionController::class, 'getDailyWorksheetData']);
     Route::get('wallet-tracker', [TransactionController::class, 'getWalletTrackerData']);
     Route::get('category-ledger', [TransactionController::class, 'getCategoryLedger']);
