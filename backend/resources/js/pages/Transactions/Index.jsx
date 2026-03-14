@@ -218,32 +218,32 @@ const TransactionsIndex = () => {
             </div>
 
             {/* ── Summary Strip ───────────────────────────────────────────── */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="bg-white rounded-xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.07)] px-5 py-4 flex items-center gap-3">
                     <div className="h-9 w-9 bg-emerald-100 rounded-lg flex items-center justify-center shrink-0">
                         <TrendingUp className="w-5 h-5 text-emerald-600" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Income</p>
-                        <p className="text-lg font-black text-emerald-600 font-mono">৳ {fmt(summary.income)}</p>
+                        <p className="text-base md:text-lg font-black text-emerald-600 font-mono truncate">৳ {fmt(summary.income)}</p>
                     </div>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.07)] px-5 py-4 flex items-center gap-3">
                     <div className="h-9 w-9 bg-rose-100 rounded-lg flex items-center justify-center shrink-0">
                         <TrendingDown className="w-5 h-5 text-rose-600" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Expense</p>
-                        <p className="text-lg font-black text-rose-600 font-mono">৳ {fmt(summary.expense)}</p>
+                        <p className="text-base md:text-lg font-black text-rose-600 font-mono truncate">৳ {fmt(summary.expense)}</p>
                     </div>
                 </div>
-                <div className="bg-white rounded-xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.07)] px-5 py-4 flex items-center gap-3">
+                <div className="bg-white rounded-xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.07)] px-5 py-4 flex items-center gap-3 sm:col-span-2 lg:col-span-1">
                     <div className="h-9 w-9 bg-blue-100 rounded-lg flex items-center justify-center shrink-0">
                         <Search className="w-5 h-5 text-blue-500" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Records</p>
-                        <p className="text-lg font-black text-blue-700 font-mono">{meta.total}</p>
+                        <p className="text-base md:text-lg font-black text-blue-700 font-mono">{meta.total}</p>
                     </div>
                 </div>
             </div>

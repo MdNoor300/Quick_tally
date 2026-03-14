@@ -228,32 +228,32 @@ const MasterReport = () => {
 
             {/* ── Section 1: Executive Summary ─────────────────────────────── */}
             <section className="report-content">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="bg-white rounded-2xl border-2 border-emerald-50 p-6 flex items-center gap-4 shadow-sm relative overflow-hidden ring-1 ring-emerald-100/50 card">
-                        <div className="h-14 w-14 bg-emerald-100 rounded-2xl flex items-center justify-center shrink-0">
-                            <TrendingUp className="w-7 h-7 text-emerald-600" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-white rounded-2xl border-2 border-emerald-50 p-4 md:p-5 flex items-center gap-4 shadow-sm relative overflow-hidden ring-1 ring-emerald-100/50 card">
+                        <div className="h-11 w-11 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
+                            <TrendingUp className="w-5 h-5 text-emerald-600" />
                         </div>
                         <div>
                             <p className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-400">Total Revenue</p>
-                            <p className="text-2xl font-black text-emerald-700 font-mono mt-0.5">৳ {fmt(totals.total_income)}</p>
+                            <p className="text-lg md:text-xl font-black text-emerald-700 font-mono mt-0.5">৳ {fmt(totals.total_income)}</p>
                         </div>
                     </div>
-                    <div className="bg-white rounded-2xl border-2 border-rose-50 p-6 flex items-center gap-4 shadow-sm relative overflow-hidden ring-1 ring-rose-100/50 card">
-                        <div className="h-14 w-14 bg-rose-100 rounded-2xl flex items-center justify-center shrink-0">
-                            <TrendingDown className="w-7 h-7 text-rose-600" />
+                    <div className="bg-white rounded-2xl border-2 border-rose-50 p-4 md:p-5 flex items-center gap-4 shadow-sm relative overflow-hidden ring-1 ring-rose-100/50 card">
+                        <div className="h-11 w-11 bg-rose-100 rounded-xl flex items-center justify-center shrink-0">
+                            <TrendingDown className="w-5 h-5 text-rose-600" />
                         </div>
                         <div>
                             <p className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-400">Total Expenses</p>
-                            <p className="text-2xl font-black text-rose-600 font-mono mt-0.5">৳ {fmt(totals.total_expense)}</p>
+                            <p className="text-lg md:text-xl font-black text-rose-600 font-mono mt-0.5">৳ {fmt(totals.total_expense)}</p>
                         </div>
                     </div>
-                    <div className="bg-white rounded-2xl border-2 border-blue-50 p-6 flex items-center gap-4 shadow-sm relative overflow-hidden ring-1 ring-blue-100/50 card">
-                        <div className="h-14 w-14 bg-blue-100 rounded-2xl flex items-center justify-center shrink-0">
-                            <BarChart3 className="w-7 h-7 text-blue-600" />
+                    <div className="bg-white rounded-2xl border-2 border-blue-50 p-4 md:p-5 flex items-center gap-4 shadow-sm relative overflow-hidden ring-1 ring-blue-100/50 card">
+                        <div className="h-11 w-11 bg-blue-100 rounded-xl flex items-center justify-center shrink-0">
+                            <BarChart3 className="w-5 h-5 text-blue-600" />
                         </div>
                         <div>
                             <p className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-400">Net Profit/Loss</p>
-                            <p className={`text-2xl font-black font-mono mt-0.5 ${totals.net_balance >= 0 ? 'text-blue-700' : 'text-amber-600'}`}>
+                            <p className={`text-lg md:text-xl font-black font-mono mt-0.5 ${totals.net_balance >= 0 ? 'text-blue-700' : 'text-amber-600'}`}>
                                 {totals.net_balance < 0 ? '−' : ''}৳ {fmt(Math.abs(totals.net_balance))}
                             </p>
                         </div>

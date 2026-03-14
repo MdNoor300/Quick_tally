@@ -242,18 +242,18 @@ const DailyLedger = () => {
             </div>
 
             {/* ── Summary Bar ─────────────────────────────────────────────── */}
-            <div className="bg-white rounded-xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 p-5 grid grid-cols-3 divide-x divide-slate-100">
-                <div className="px-4 text-center">
-                    <p className="text-xs uppercase tracking-wider font-bold text-emerald-500 mb-1">Total Income</p>
-                    <p className="text-2xl font-black text-emerald-600 font-mono">৳ {fmt(summary.total_income)}</p>
+            <div className="bg-white rounded-xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 p-5 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100 gap-4 md:gap-0">
+                <div className="pb-4 md:pb-0 md:px-4 text-center">
+                    <p className="text-[10px] md:text-xs uppercase tracking-wider font-bold text-emerald-500 mb-1">Total Income</p>
+                    <p className="text-xl md:text-2xl font-black text-emerald-600 font-mono">৳ {fmt(summary.total_income)}</p>
                 </div>
-                <div className="px-4 text-center">
-                    <p className="text-xs uppercase tracking-wider font-bold text-rose-500 mb-1">Total Expense</p>
-                    <p className="text-2xl font-black text-rose-600 font-mono">৳ {fmt(summary.total_expense)}</p>
+                <div className="py-4 md:py-0 md:px-4 text-center">
+                    <p className="text-[10px] md:text-xs uppercase tracking-wider font-bold text-rose-500 mb-1">Total Expense</p>
+                    <p className="text-xl md:text-2xl font-black text-rose-600 font-mono">৳ {fmt(summary.total_expense)}</p>
                 </div>
-                <div className="px-4 text-center">
-                    <p className="text-xs uppercase tracking-wider font-bold text-blue-400 mb-1">Net Balance</p>
-                    <p className={`text-2xl font-black font-mono ${summary.net_balance >= 0 ? 'text-blue-700' : 'text-rose-600'}`}>
+                <div className="pt-4 md:pt-0 md:px-4 text-center">
+                    <p className="text-[10px] md:text-xs uppercase tracking-wider font-bold text-blue-400 mb-1">Net Balance</p>
+                    <p className={`text-xl md:text-2xl font-black font-mono ${summary.net_balance >= 0 ? 'text-blue-700' : 'text-rose-600'}`}>
                         ৳ {fmt(summary.net_balance)}
                     </p>
                 </div>
