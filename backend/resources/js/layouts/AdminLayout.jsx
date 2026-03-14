@@ -23,8 +23,6 @@ const AdminLayout = () => {
         { name: 'Category Management', path: '/categories', icon: ListTree },
         { name: 'Category Ledger', path: '/category-ledger', icon: BookOpen },
         { name: 'Master Report', path: '/master-report', icon: LineChart },
-
-        { name: 'Ledger Reports', path: '/ledger-reports', icon: ClipboardList },
         { name: 'Profile Settings', path: '/profile-settings', icon: UserCog },
     ];
 
