@@ -114,7 +114,6 @@ const AdminLayout = () => {
                         <div className="flex items-center gap-3">
                             <div className="hidden md:block text-right">
                                 <p className="text-sm font-bold text-slate-700">{user?.name || 'Administrator'}</p>
-                                <p className="text-xs text-slate-400">{user?.email || 'admin@example.com'}</p>
                             </div>
                             <div className="h-9 w-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shadow-inner overflow-hidden cursor-pointer hover:bg-slate-200 transition-colors">
                                 <UserCog className="w-5 h-5" />

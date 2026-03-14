@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DailyBalanceController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ProfileController;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -47,4 +48,5 @@ Route::prefix('admin')->group(function () {
     Route::get('category-ledger', [TransactionController::class, 'getCategoryLedger']);
     Route::get('category-report', [TransactionController::class, 'getCategoryReport']);
     Route::get('general-ledger', [ReportController::class, 'getGeneralLedger']);
+    Route::patch('profile', [ProfileController::class, 'update']);
 });

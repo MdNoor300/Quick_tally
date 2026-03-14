@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import api from '../api/axios';
 import { useAuth } from '../components/AuthContext';
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -88,19 +90,26 @@ const Login = () => {
                         </div>
 
                         {/* Password Field - FIXED: Now has its own container and green focus logic */}
-                        <div className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white transition-colors focus-within:border-green-500 focus-within:ring-1 focus-within:ring-green-500">
+                        <div className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white transition-colors focus-within:border-green-500 focus-within:ring-1 focus-within:ring-green-500 relative">
                             <label htmlFor="password" className="sr-only">Password</label>
                             <input
                                 id="password"
                                 name="password"
-                                type="password"
+                                type={showPassword ? "text" : "password"}
                                 autoComplete="current-password"
                                 required
-                                className="relative block w-full border-0 py-4 px-4 text-gray-900 placeholder-gray-400 bg-transparent sm:text-sm focus:ring-0 focus:outline-none"
+                                className="relative block w-full border-0 py-4 px-4 pr-12 text-gray-900 placeholder-gray-400 bg-transparent sm:text-sm focus:ring-0 focus:outline-none"
                                 placeholder="Password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                             />
+                            <button 
+                                type="button" 
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 transition-colors"
+                            >
+                                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                            </button>
                         </div>
                     </div>
 

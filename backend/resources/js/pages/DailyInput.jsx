@@ -7,7 +7,7 @@ const DailyInput = () => {
     const [status, setStatus] = useState('');
 
     useEffect(() => {
-        api.get('/sectors?limit=100').then(res => {
+        api.get('/api/admin/sectors?limit=100').then(res => {
             if (res.data.status) setSectors(res.data.data.docs.filter(s => s.type === 'asset'));
         });
     }, []);
@@ -16,7 +16,7 @@ const DailyInput = () => {
         e.preventDefault();
         setStatus('Saving...');
         try {
-            const res = await api.post('/daily-balances', formData);
+            const res = await api.post('/api/admin/daily-balances', formData);
             if (res.data.status) {
                 setStatus('Success: ' + res.data.message);
                 setFormData({ ...formData, amount: '' });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../components/AuthContext';
-import { UserCog, Lock, Save, ShieldCheck } from 'lucide-react';
+import { UserCog, Lock, Save, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import api from '../api/axios';
 
 const ProfileSettings = () => {
@@ -11,6 +11,9 @@ const ProfileSettings = () => {
     const [password, setPassword] = useState('');
     const [passwordConfirmation, setPasswordConfirmation] = useState('');
     
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState({ text: '', type: '' });
 
@@ -20,7 +23,7 @@ const ProfileSettings = () => {
         setMessage({ text: '', type: '' });
 
         try {
-            const data = { name, email };
+            const data = { name };
             if (password) {
                 if (password !== passwordConfirmation) {
                     setMessage({ text: "Passwords do not match.", type: 'error' });
@@ -31,7 +34,7 @@ const ProfileSettings = () => {
                 data.password_confirmation = passwordConfirmation;
             }
 
-            await api.patch('/admin/profile', data);
+            await api.patch('/api/admin/profile', data);
             
             setMessage({ text: "Profile updated successfully.", type: 'success' });
             setPassword('');
@@ -82,9 +85,9 @@ const ProfileSettings = () => {
                                     <input 
                                         type="email" 
                                         value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg focus:ring-1 focus:ring-blue-500 focus:bg-white focus:border-blue-500 px-4 py-2.5 outline-none transition-colors"
-                                        required
+                                        disabled
+                                        readOnly
+                                        className="w-full bg-slate-100 border border-slate-200 text-slate-500 text-sm rounded-lg cursor-not-allowed px-4 py-2.5 outline-none transition-colors"
                                     />
                                 </div>
                             </div>
@@ -100,23 +103,41 @@ const ProfileSettings = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-1.5 focus-within:relative z-10">
                                     <label className="text-xs font-bold uppercase tracking-wider text-slate-500">New Password</label>
-                                    <input 
-                                        type="password" 
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        placeholder="••••••••"
-                                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg focus:ring-1 focus:ring-blue-500 focus:bg-white focus:border-blue-500 px-4 py-2.5 outline-none transition-colors"
-                                    />
+                                    <div className="relative">
+                                        <input 
+                                            type={showNewPassword ? "text" : "password"}
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            placeholder="••••••••"
+                                            className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg focus:ring-1 focus:ring-blue-500 focus:bg-white focus:border-blue-500 px-4 py-2.5 pr-10 outline-none transition-colors"
+                                        />
+                                        <button 
+                                            type="button" 
+                                            onClick={() => setShowNewPassword(!showNewPassword)}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors"
+                                        >
+                                            {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                        </button>
+                                    </div>
                                 </div>
                                 <div className="space-y-1.5 focus-within:relative z-10">
                                     <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Confirm Password</label>
-                                    <input 
-                                        type="password" 
-                                        value={passwordConfirmation}
-                                        onChange={(e) => setPasswordConfirmation(e.target.value)}
-                                        placeholder="••••••••"
-                                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg focus:ring-1 focus:ring-blue-500 focus:bg-white focus:border-blue-500 px-4 py-2.5 outline-none transition-colors"
-                                    />
+                                    <div className="relative">
+                                        <input 
+                                            type={showConfirmPassword ? "text" : "password"}
+                                            value={passwordConfirmation}
+                                            onChange={(e) => setPasswordConfirmation(e.target.value)}
+                                            placeholder="••••••••"
+                                            className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg focus:ring-1 focus:ring-blue-500 focus:bg-white focus:border-blue-500 px-4 py-2.5 pr-10 outline-none transition-colors"
+                                        />
+                                        <button 
+                                            type="button" 
+                                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors"
+                                        >
+                                            {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
