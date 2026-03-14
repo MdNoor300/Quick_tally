@@ -187,24 +187,35 @@ const MasterReport = () => {
                     </div>
 
                     {filterType === 'custom' && (
-                        <>
-                            <div className="min-w-[140px]">
-                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">Start Date</label>
-                                <input
-                                    type="date" value={startDate}
-                                    onChange={(e) => setStartDate(e.target.value)}
-                                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                                />
+                        <div className="flex flex-col sm:flex-row items-end gap-3 flex-1">
+                            {/* Start Date */}
+                            <div className="flex-1 w-full sm:min-w-[160px]">
+                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">START DATE</label>
+                                <div className="relative">
+                                    <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    <input
+                                        type="date" 
+                                        value={startDate}
+                                        onChange={(e) => setStartDate(e.target.value)}
+                                        className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                    />
+                                </div>
                             </div>
-                            <div className="min-w-[140px]">
-                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">End Date</label>
-                                <input
-                                    type="date" value={endDate}
-                                    onChange={(e) => setEndDate(e.target.value)}
-                                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                                />
+
+                            {/* End Date */}
+                            <div className="flex-1 w-full sm:min-w-[160px]">
+                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">END DATE</label>
+                                <div className="relative">
+                                    <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    <input
+                                        type="date" 
+                                        value={endDate}
+                                        onChange={(e) => setEndDate(e.target.value)}
+                                        className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                    />
+                                </div>
                             </div>
-                        </>
+                        </div>
                     )}
                 </div>
             </div>

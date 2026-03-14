@@ -1,10 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { Filter, Download, FileText, ChevronDown } from 'lucide-react';
+import { Filter, Download, FileText, ChevronDown, Calendar, RefreshCw } from 'lucide-react';
 import api from '../api/axios';
+
+const FILTER_OPTIONS = [
+    { value: 'today', label: 'Today' },
+    { value: 'this_week', label: 'This Week' },
+    { value: 'last_week', label: 'Last Week' },
+    { value: 'this_month', label: 'This Month' },
+    { value: 'last_month', label: 'Last Month' },
+    { value: 'this_year', label: 'This Year' },
+    { value: 'custom', label: 'Custom Range' },
+];
 
 const LedgerReports = () => {
     const [sectors, setSectors] = useState([]);
     const [selectedSectorId, setSelectedSectorId] = useState('');
+    const [filterType, setFilterType] = useState('this_month');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
     const [transactions, setTransactions] = useState([]);
     const [summary, setSummary] = useState({ total_sum: 0 });
     const [loading, setLoading] = useState(false);
@@ -28,11 +41,17 @@ const LedgerReports = () => {
 
     useEffect(() => {
         if (!selectedSectorId) return;
+        if (filterType === 'custom' && (!startDate || !endDate)) return;
 
         const fetchLedger = async () => {
             setLoading(true);
             try {
-                const res = await api.get(`/api/admin/category-ledger?sector_id=${selectedSectorId}`);
+                const params = { 
+                    sector_id: selectedSectorId,
+                    filter_type: filterType,
+                    ...(filterType === 'custom' ? { start_date: startDate, end_date: endDate } : {})
+                };
+                const res = await api.get('/api/admin/category-ledger', { params });
                 setTransactions(res.data.data.transactions.collection || []);
                 setSummary({ total_sum: res.data.data.total_sum });
             } catch (error) {
@@ -42,7 +61,7 @@ const LedgerReports = () => {
             }
         };
         fetchLedger();
-    }, [selectedSectorId]);
+    }, [selectedSectorId, filterType, startDate, endDate]);
 
     const formatAmount = (tx, sectorId) => {
         const isDebit = String(tx.debit_sector_id) === String(sectorId);
@@ -84,6 +103,44 @@ const LedgerReports = () => {
                             </select>
                             <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-4 pointer-events-none" />
                         </div>
+
+                        {/* Period Select */}
+                        <div className="relative w-full sm:w-48">
+                            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 absolute left-3 top-1.5 z-10">Period</label>
+                            <select
+                                value={filterType}
+                                onChange={(e) => setFilterType(e.target.value)}
+                                className="w-full bg-white border border-slate-200 text-slate-800 text-sm font-semibold rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 pb-1.5 pt-5 pl-3 pr-8 appearance-none shadow-sm relative z-0"
+                            >
+                                {FILTER_OPTIONS.map(f => (
+                                    <option key={f.value} value={f.value}>{f.label}</option>
+                                ))}
+                            </select>
+                            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-4 pointer-events-none" />
+                        </div>
+
+                        {filterType === 'custom' && (
+                            <div className="flex flex-col sm:flex-row items-end gap-3 flex-1">
+                                <div className="relative w-full sm:min-w-[160px] flex-1">
+                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 absolute left-3 -top-5 z-10">START DATE</label>
+                                    <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    <input
+                                        type="date" value={startDate}
+                                        onChange={(e) => setStartDate(e.target.value)}
+                                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm font-semibold rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 py-2 pl-9 pr-3 shadow-sm"
+                                    />
+                                </div>
+                                <div className="relative w-full sm:min-w-[160px] flex-1">
+                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 absolute left-3 -top-5 z-10">END DATE</label>
+                                    <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    <input
+                                        type="date" value={endDate}
+                                        onChange={(e) => setEndDate(e.target.value)}
+                                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm font-semibold rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500 py-2 pl-9 pr-3 shadow-sm"
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </div>
                     
                     <div className="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm flex flex-col items-end w-full sm:w-auto">
