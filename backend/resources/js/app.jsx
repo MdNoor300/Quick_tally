@@ -15,6 +15,7 @@ import Dashboard from './pages/Dashboard';
 import AccountsIndex from './pages/Accounts/Index';
 import CategoriesIndex from './pages/Categories/Index';
 import DailyLedger from './pages/DailyLedger';
+import TransactionsIndex from './pages/Transactions/Index';
 import LedgerReports from './pages/LedgerReports';
 import ProfileSettings from './pages/ProfileSettings';
 
@@ -34,11 +35,12 @@ function App() {
                 <Route path="/worksheet" element={<Navigate to="/dashboard" replace />} />
                 
                 {/* Main Sidebar Routes */}
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/accounts" element={<AccountsIndex />} />
-                <Route path="/categories" element={<CategoriesIndex />} />
-                <Route path="/daily-ledger" element={<DailyLedger />} />
-                <Route path="/ledger-reports" element={<LedgerReports />} />
+                <Route path="/dashboard"       element={<Dashboard />} />
+                <Route path="/accounts"         element={<AccountsIndex />} />
+                <Route path="/categories"       element={<CategoriesIndex />} />
+                <Route path="/daily-ledger"     element={<DailyLedger />} />
+                <Route path="/transactions"     element={<TransactionsIndex />} />
+                <Route path="/ledger-reports"   element={<LedgerReports />} />
                 <Route path="/profile-settings" element={<ProfileSettings />} />
             </Route>
           </Routes>

@@ -24,20 +24,31 @@ class TransactionService {
         }
     }
     public function index($request) {
-        $sort_by = $request->sort_by ?? 'date';
-        $dir = $request->dir ?? 'desc';
-        $per_page = $request->limit ?? PERPAGE_PAGINATION;
+        $sort_by  = $request->sort_by  ?? 'date';
+        $dir      = $request->dir      ?? 'desc';
+        $per_page = $request->limit    ?? PERPAGE_PAGINATION;
 
-        $data = Transaction::with(['creditSector', 'debitSector']);
+        // Build the base query with all active filters applied
+        $query = Transaction::with(['creditSector', 'debitSector', 'account']);
 
-        $data->when(!empty(request('sector_id')), function ($q) use ($request) {
-            return $q->where(function($query) use ($request) {
-                $query->where('credit_sector_id', $request->sector_id)
+        // ── Sector filter ────────────────────────────────────────────────────
+        $query->when(!empty(request('sector_id')), function ($q) use ($request) {
+            return $q->where(function ($inner) use ($request) {
+                $inner->where('credit_sector_id', $request->sector_id)
                       ->orWhere('debit_sector_id', $request->sector_id);
             });
         });
 
-        $data->when(!empty(request('filter_date')), function ($q) use ($request) {
+        // ── Date range filter ────────────────────────────────────────────────
+        if (!empty($request->start_date)) {
+            $query->whereDate('date', '>=', Carbon::parse($request->start_date)->toDateString());
+        }
+        if (!empty($request->end_date)) {
+            $query->whereDate('date', '<=', Carbon::parse($request->end_date)->toDateString());
+        }
+
+        // ── Single date filter (legacy) ──────────────────────────────────────
+        $query->when(!empty(request('filter_date')), function ($q) use ($request) {
             if ($request->filter_date == 'today') {
                 return $q->whereDate('date', Carbon::today());
             } elseif ($request->filter_date == 'week') {
@@ -47,10 +58,28 @@ class TransactionService {
             }
         });
 
-        $data = $data->orderBy($sort_by, $dir)->paginate($per_page);
-        $data = TransactionResource::collection($data);
+        // ── Type filter ──────────────────────────────────────────────────────
+        if (!empty($request->type) && $request->type !== 'All Types') {
+            $query->where('type', $request->type);
+        }
 
-        return successResponse(__('Transactions fetched successfully.'), new BasePaginationResource($data));
+        // ── Compute filtered totals (across all pages) ────────────────────────
+        $totalIncome  = (clone $query)->where('type', 'Income')->sum('amount');
+        $totalExpense = (clone $query)->where('type', 'Expense')->sum('amount');
+
+        $paginated = $query->orderBy($sort_by, $dir)->paginate($per_page);
+        $resource  = TransactionResource::collection($paginated);
+
+        $response = successResponse(__('Transactions fetched successfully.'), new BasePaginationResource($resource));
+
+        // Attach filtered summary to the response data
+        $responseData = $response->getData(true);
+        $responseData['summary'] = [
+            'total_income'  => $totalIncome,
+            'total_expense' => $totalExpense,
+        ];
+
+        return response()->json($responseData);
     }
 
     public function store($request) {

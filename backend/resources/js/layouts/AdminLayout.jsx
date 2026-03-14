@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../components/AuthContext';
-import { LayoutDashboard, LogOut, ReceiptText, ListTree, UserCog, LineChart, Menu, X, Landmark } from 'lucide-react';
+import { LayoutDashboard, LogOut, ReceiptText, ListTree, UserCog, LineChart, Menu, X, Landmark, ClipboardList } from 'lucide-react';
 
 const AdminLayout = () => {
     const { user, logout } = useAuth();
@@ -16,13 +16,13 @@ const AdminLayout = () => {
     }, []);
 
     const navItems = [
-        { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-
-        { name: 'Daily Ledger', path: '/daily-ledger', icon: ReceiptText },
-        { name: 'Accounts', path: '/accounts', icon: Landmark },
-        { name: 'Category Management', path: '/categories', icon: ListTree },
-        { name: 'Ledger Reports', path: '/ledger-reports', icon: LineChart },
-        { name: 'Profile Settings', path: '/profile-settings', icon: UserCog },
+        { name: 'Dashboard',           path: '/dashboard',     icon: LayoutDashboard },
+        { name: 'Daily Ledger',         path: '/daily-ledger',  icon: ReceiptText },
+        { name: 'Transaction History',  path: '/transactions',  icon: ClipboardList },
+        { name: 'Accounts',            path: '/accounts',      icon: Landmark },
+        { name: 'Category Management', path: '/categories',    icon: ListTree },
+        { name: 'Ledger Reports',      path: '/ledger-reports', icon: LineChart },
+        { name: 'Profile Settings',    path: '/profile-settings', icon: UserCog },
     ];
 
     const handleLogout = async () => {
