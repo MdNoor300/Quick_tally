@@ -1,0 +1,393 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+    FileText, Printer, Calendar, ChevronDown, RefreshCw,
+    TrendingUp, TrendingDown, ClipboardList, Wallet, BarChart3,
+    AlertCircle, Landmark
+} from 'lucide-react';
+import api from '../api/axios';
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+const FILTER_OPTIONS = [
+    { value: 'today', label: 'Today' },
+    { value: 'this_week', label: 'This Week' },
+    { value: 'last_week', label: 'Last Week' },
+    { value: 'this_month', label: 'This Month' },
+    { value: 'last_month', label: 'Last Month' },
+    { value: 'this_year', label: 'This Year' },
+    { value: 'custom', label: 'Custom Range' },
+];
+
+const TypeBadge = ({ type }) =>
+    type === 'Income' ? (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+            <TrendingUp className="w-2.5 h-2.5" /> Income
+        </span>
+    ) : (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
+            <TrendingDown className="w-2.5 h-2.5" /> Expense
+        </span>
+    );
+
+// ── Hard Fix: Print Styles ──────────────────────────────────────────────────────
+const PRINT_STYLES = `
+@media print {
+  @page {
+    size: A4;
+    margin: 20mm;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    background: #fff !important;
+  }
+  
+  /* Force sidebar and navbar to stay hidden */
+  .sidebar, .navbar, .no-print {
+    display: none !important;
+  }
+
+  /* Force the main containers to behave like standard blocks */
+  .report-container, 
+  .report-content,
+  section {
+    display: block !important;
+    overflow: visible !important;
+    height: auto !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  
+  /* Prevent sections from being split in an ugly way */
+  section, table, .card {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  
+  tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: auto;
+  }
+
+  /* Ensure the table can expand across pages */
+  table {
+    table-layout: auto !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  .grid {
+    display: block !important;
+  }
+  .grid > div {
+    margin-bottom: 20px !important;
+    break-inside: avoid !important;
+  }
+}
+`;
+
+const MasterReport = () => {
+    const [filterType, setFilterType] = useState('this_month');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [data, setData] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+    const styleInjected = useRef(false);
+
+    // Inject print CSS
+    useEffect(() => {
+        if (styleInjected.current) return;
+        const style = document.createElement('style');
+        style.textContent = PRINT_STYLES;
+        document.head.appendChild(style);
+        styleInjected.current = true;
+    }, []);
+
+    const fetchReport = useCallback(async () => {
+        if (filterType === 'custom' && (!startDate || !endDate)) return;
+        setLoading(true);
+        setError(null);
+        try {
+            const res = await api.get('/api/admin/general-ledger', {
+                params: {
+                    filter_type: filterType,
+                    ...(filterType === 'custom' ? { start_date: startDate, end_date: endDate } : {}),
+                },
+            });
+            setData(res.data?.data ?? null);
+        } catch (err) {
+            console.error('Master report fetch failed', err);
+            setError('Failed to load report data.');
+        } finally {
+            setLoading(false);
+        }
+    }, [filterType, startDate, endDate]);
+
+    useEffect(() => { fetchReport(); }, [fetchReport]);
+
+    const totals = data?.totals ?? { total_income: 0, total_expense: 0, net_balance: 0 };
+    const categorySummary = Array.isArray(data?.category_summary) ? data.category_summary : [];
+    const accountSnapshots = Array.isArray(data?.account_snapshots) ? data.account_snapshots : [];
+    const transactions = Array.isArray(data?.transactions) ? data.transactions : [];
+    const period = data?.period ?? null;
+
+    const periodLabel = period
+        ? `${fmtDate(period.start)} – ${fmtDate(period.end)}`
+        : FILTER_OPTIONS.find(f => f.value === filterType)?.label;
+
+    return (
+        <div className="bg-white min-h-screen h-auto overflow-visible print:p-0 space-y-8 report-container print:border-2 print:border-red-500">
+            {/* ── Page Header ────────────────────────────────────────────── */}
+            <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-slate-200">
+                <div className="print-header">
+                    <h1 className="text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2 uppercase">
+                        <FileText className="no-print w-7 h-7 text-blue-600" />
+                        Shanon Group - Financial Statement
+                    </h1>
+                    <p className="text-sm font-semibold text-slate-500 mt-1 uppercase tracking-widest no-print">Master Financial Report</p>
+                    <p className="text-sm font-bold text-blue-600 mt-0.5 tracking-tight">{periodLabel}</p>
+                </div>
+                <div className="no-print flex items-center gap-3">
+                    {loading && <RefreshCw className="w-4 h-4 text-blue-400 animate-spin" />}
+                    <button
+                        onClick={() => window.print()}
+                        className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-lg shadow-lg transition-all"
+                    >
+                        <Printer className="w-4 h-4" />
+                        Download Full Report
+                    </button>
+                </div>
+            </header>
+
+            {/* ── Filters Bar ──────────────────────────────────────────────── */}
+            <div className="no-print bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                <div className="flex flex-wrap items-end gap-4">
+                    <div className="min-w-[150px]">
+                        <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">Period Option</label>
+                        <div className="relative">
+                            <select
+                                value={filterType}
+                                onChange={(e) => setFilterType(e.target.value)}
+                                className="w-full pl-3 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 appearance-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                            >
+                                {FILTER_OPTIONS.map(f => (
+                                    <option key={f.value} value={f.value}>{f.label}</option>
+                                ))}
+                            </select>
+                            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        </div>
+                    </div>
+
+                    {filterType === 'custom' && (
+                        <>
+                            <div className="min-w-[140px]">
+                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">Start Date</label>
+                                <input
+                                    type="date" value={startDate}
+                                    onChange={(e) => setStartDate(e.target.value)}
+                                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                />
+                            </div>
+                            <div className="min-w-[140px]">
+                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">End Date</label>
+                                <input
+                                    type="date" value={endDate}
+                                    onChange={(e) => setEndDate(e.target.value)}
+                                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                />
+                            </div>
+                        </>
+                    )}
+                </div>
+            </div>
+
+            {error && (
+                <div className="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-4 py-3 text-sm font-bold">
+                    <AlertCircle className="w-4 h-4 shrink-0" />{error}
+                </div>
+            )}
+
+            {/* ── Section 1: Executive Summary ─────────────────────────────── */}
+            <section className="report-content">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="bg-white rounded-2xl border-2 border-emerald-50 p-6 flex items-center gap-4 shadow-sm relative overflow-hidden ring-1 ring-emerald-100/50 card">
+                        <div className="h-14 w-14 bg-emerald-100 rounded-2xl flex items-center justify-center shrink-0">
+                            <TrendingUp className="w-7 h-7 text-emerald-600" />
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-400">Total Revenue</p>
+                            <p className="text-2xl font-black text-emerald-700 font-mono mt-0.5">৳ {fmt(totals.total_income)}</p>
+                        </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border-2 border-rose-50 p-6 flex items-center gap-4 shadow-sm relative overflow-hidden ring-1 ring-rose-100/50 card">
+                        <div className="h-14 w-14 bg-rose-100 rounded-2xl flex items-center justify-center shrink-0">
+                            <TrendingDown className="w-7 h-7 text-rose-600" />
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-400">Total Expenses</p>
+                            <p className="text-2xl font-black text-rose-600 font-mono mt-0.5">৳ {fmt(totals.total_expense)}</p>
+                        </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border-2 border-blue-50 p-6 flex items-center gap-4 shadow-sm relative overflow-hidden ring-1 ring-blue-100/50 card">
+                        <div className="h-14 w-14 bg-blue-100 rounded-2xl flex items-center justify-center shrink-0">
+                            <BarChart3 className="w-7 h-7 text-blue-600" />
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-400">Net Profit/Loss</p>
+                            <p className={`text-2xl font-black font-mono mt-0.5 ${totals.net_balance >= 0 ? 'text-blue-700' : 'text-amber-600'}`}>
+                                {totals.net_balance < 0 ? '−' : ''}৳ {fmt(Math.abs(totals.net_balance))}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="report-content">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    {/* ── Section 2: Category Analysis ───────────────────────────── */}
+                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card">
+                        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+                            <ClipboardList className="w-4 h-4 text-slate-500" />
+                            <h3 className="font-black text-slate-800 uppercase tracking-wider text-xs">Category Breakdown</h3>
+                        </div>
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
+                                {categorySummary.length > 0 ? (
+                                    categorySummary.map((cat, i) => (
+                                        <div key={i} className="flex justify-between items-center py-2 border-b border-slate-50 last:border-0 hover:bg-slate-50 px-2 transition-colors rounded-lg">
+                                            <span className="text-sm font-bold text-slate-600 truncate mr-4">{cat.name}</span>
+                                            <span className={`text-sm font-black font-mono ${cat.income > cat.expense ? 'text-emerald-600' : 'text-rose-500'}`}>
+                                                ৳ {fmt(cat.total)}
+                                            </span>
+                                        </div>
+                                    ))
+                                ) : (
+                                    <p className="text-sm text-slate-400 italic">No category data for this period.</p>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ── Section 3: Account Balances ───────────────────────────── */}
+                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card">
+                        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+                            <Landmark className="w-4 h-4 text-slate-500" />
+                            <h3 className="font-black text-slate-800 uppercase tracking-wider text-xs">Ending Account Balances</h3>
+                        </div>
+                        <div className="p-0 table-container">
+                            <table className="w-full text-left">
+                                <thead className="bg-slate-50 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">
+                                    <tr>
+                                        <th className="px-6 py-3">Account Name</th>
+                                        <th className="px-6 py-3 text-right">Live Balance</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-50">
+                                    {accountSnapshots.length > 0 ? (
+                                        accountSnapshots.map((acc, i) => (
+                                            <tr key={i} className="hover:bg-slate-50 transition-colors">
+                                                <td className="px-6 py-3.5 text-sm font-bold text-slate-700">{acc.name}</td>
+                                                <td className="px-6 py-3.5 text-right font-black font-mono text-slate-800 tracking-tighter">৳ {fmt(acc.balance)}</td>
+                                            </tr>
+                                        ))
+                                    ) : (
+                                        <tr>
+                                            <td colSpan="2" className="px-6 py-8 text-center text-slate-400 italic">No active accounts found.</td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* ── Section 4: Transaction Detail ────────────────────────────── */}
+            <section className="report-content">
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card">
+                    <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Wallet className="w-4 h-4 text-slate-500" />
+                            <h3 className="font-black text-slate-800 uppercase tracking-wider text-xs">Detailed Period Ledger</h3>
+                        </div>
+                        <span className="text-[10px] font-black text-slate-400 uppercase bg-slate-100 px-2 py-1 rounded">
+                            {transactions.length} Transactions
+                        </span>
+                    </div>
+                    <div className="overflow-x-auto table-container">
+                        <table className="w-full text-left whitespace-nowrap">
+                            <thead className="bg-slate-50 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">
+                                <tr>
+                                    <th className="px-6 py-4">Date</th>
+                                    <th className="px-6 py-4">Status</th>
+                                    <th className="px-6 py-4">Account</th>
+                                    <th className="px-6 py-4">Memo / Description</th>
+                                    <th className="px-6 py-4 text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-50">
+                                {loading ? (
+                                    <tr>
+                                        <td colSpan="5" className="px-6 py-12 text-center text-slate-400">Loading period data...</td>
+                                    </tr>
+                                ) : transactions.length > 0 ? (
+                                    transactions.map((tx, idx) => (
+                                        <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
+                                            <td className="px-6 py-3.5">
+                                                <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">
+                                                    {fmtDate(tx.date)}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-3.5"><TypeBadge type={tx.type} /></td>
+                                            <td className="px-6 py-3.5 text-xs font-bold text-slate-700">{tx.account?.name || '—'}</td>
+                                            <td className="px-6 py-3.5 text-xs text-slate-500 max-w-xs truncate italic">{tx.description || 'No description'}</td>
+                                            <td className={`px-6 py-3.5 text-right font-black font-mono text-sm ${tx.type === 'Income' ? 'text-emerald-600' : 'text-rose-500'}`}>
+                                                {tx.type === 'Income' ? '+' : '−'}৳ {fmt(tx.amount)}
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td colSpan="5" className="px-6 py-12 text-center text-slate-400 italic">No transactions recorded in this period.</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                            {!loading && transactions.length > 0 && (
+                                <tfoot className="border-t-2 border-slate-200 font-bold bg-slate-50">
+                                    <tr>
+                                        <td colSpan="4" className="px-6 py-3 text-right text-[10px] font-black uppercase text-slate-400">Period Summary</td>
+                                        <td className="px-6 py-3 text-right">
+                                            <div className="flex flex-col gap-0.5">
+                                                <span className="text-xs text-emerald-600 font-mono">+৳ {fmt(totals.total_income)}</span>
+                                                <span className="text-xs text-rose-500 font-mono">−৳ {fmt(totals.total_expense)}</span>
+                                                <div className="h-0.5 w-full bg-slate-200 my-0.5"></div>
+                                                <span className={`text-sm font-black font-mono ${totals.net_balance >= 0 ? 'text-blue-700' : 'text-amber-600'}`}>
+                                                    ৳ {fmt(Math.abs(totals.net_balance))}
+                                                </span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            )}
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            {/* ── Footer ─────────────────────────────────────────────────── */}
+            <footer className="footer-print hidden print:block pt-12 text-center">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-300">Statement Generated by SG Financial System · {new Date().toLocaleString()}</p>
+            </footer>
+        </div>
+    );
+};
+
+export default MasterReport;

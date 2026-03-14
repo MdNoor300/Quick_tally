@@ -22,8 +22,9 @@ const AdminLayout = () => {
         { name: 'Accounts', path: '/accounts', icon: Landmark },
         { name: 'Category Management', path: '/categories', icon: ListTree },
         { name: 'Category Ledger', path: '/category-ledger', icon: BookOpen },
+        { name: 'Master Report', path: '/master-report', icon: LineChart },
 
-        { name: 'Ledger Reports', path: '/ledger-reports', icon: LineChart },
+        { name: 'Ledger Reports', path: '/ledger-reports', icon: ClipboardList },
         { name: 'Profile Settings', path: '/profile-settings', icon: UserCog },
     ];
 
@@ -83,7 +84,7 @@ const AdminLayout = () => {
     );
 
     return (
-        <div className="flex flex-col md:flex-row h-screen w-full bg-slate-50 overflow-hidden font-sans">
+        <div className="flex flex-col md:flex-row h-screen print:h-auto w-full bg-slate-50 overflow-hidden print:overflow-visible font-sans">
             {/* Desktop Sidebar */}
             <aside className="no-print hidden md:flex flex-col w-64 bg-white border-r border-slate-200 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] z-20 shrink-0">
                 <SidebarContent />
@@ -99,7 +100,7 @@ const AdminLayout = () => {
             )}
 
             {/* Main Content Area */}
-            <div className="flex flex-col flex-1 h-full min-w-0">
+            <div className="flex flex-col flex-1 h-full print:h-auto min-w-0 print:overflow-visible">
                 {/* Top Header */}
                 <header className="no-print h-16 bg-white shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] border-b border-slate-100 flex items-center justify-between px-4 md:px-6 shrink-0 z-10">
                     <div className="flex items-center gap-4">
@@ -125,7 +126,7 @@ const AdminLayout = () => {
                 </header>
 
                 {/* Independently Scrolling Content */}
-                <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-slate-50">
+                <main className="flex-1 overflow-y-auto print:overflow-visible p-4 md:p-6 lg:p-8 bg-slate-50 print:bg-white print:p-0">
                     <div className="mx-auto max-w-7xl animate-fade-in pb-12">
                         <Outlet />
                     </div>

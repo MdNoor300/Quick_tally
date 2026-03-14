@@ -18,6 +18,7 @@ import DailyLedger from './pages/DailyLedger';
 import TransactionsIndex from './pages/Transactions/Index';
 import LedgerReports from './pages/LedgerReports';
 import CategoryLedger from './pages/CategoryLedger';
+import MasterReport from './pages/MasterReport';
 import ProfileSettings from './pages/ProfileSettings';
 
 function App() {
@@ -42,6 +43,7 @@ function App() {
             <Route path="/daily-ledger" element={<DailyLedger />} />
             <Route path="/transactions" element={<TransactionsIndex />} />
             <Route path="/category-ledger" element={<CategoryLedger />} />
+            <Route path="/master-report"   element={<MasterReport />} />
             <Route path="/ledger-reports" element={<LedgerReports />} />
             <Route path="/profile-settings" element={<ProfileSettings />} />
           </Route>
