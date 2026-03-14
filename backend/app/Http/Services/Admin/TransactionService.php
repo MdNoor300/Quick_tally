@@ -304,13 +304,95 @@ class TransactionService {
             $q->where('credit_sector_id', $sector_id)->orWhere('debit_sector_id', $sector_id);
         });
 
-        $totalSum = (clone $query)->sum('amount'); // rough total sum of transactions involving this sector
+        $totalSum = (clone $query)->sum('amount');
 
         $data = $query->orderBy('date', 'desc')->paginate($per_page);
 
         return successResponse(__('Ledger fetched successfully.'), [
             'total_sum' => $totalSum,
             'transactions' => new BasePaginationResource(TransactionResource::collection($data))
+        ]);
+    }
+
+    /**
+     * Category Report: filtered by sector + time period, returns full list + totals.
+     */
+    public function getCategoryReport($request)
+    {
+        $sector_id   = $request->sector_id;
+        $filter_type = $request->filter_type ?? 'this_month';
+        $now         = Carbon::now();
+
+        if (!$sector_id) {
+            return errorResponse(__('Sector ID is required.'));
+        }
+
+        // ── Resolve date range ────────────────────────────────────────────────
+        switch ($filter_type) {
+            case 'today':
+                $start = $now->copy()->startOfDay();
+                $end   = $now->copy()->endOfDay();
+                break;
+            case 'this_week':
+                $start = $now->copy()->startOfWeek();
+                $end   = $now->copy()->endOfWeek();
+                break;
+            case 'last_week':
+                $start = $now->copy()->subWeek()->startOfWeek();
+                $end   = $now->copy()->subWeek()->endOfWeek();
+                break;
+            case 'last_month':
+                $start = $now->copy()->subMonth()->startOfMonth();
+                $end   = $now->copy()->subMonth()->endOfMonth();
+                break;
+            case 'this_year':
+                $start = $now->copy()->startOfYear();
+                $end   = $now->copy()->endOfYear();
+                break;
+            case 'custom':
+                if (empty($request->start_date) || empty($request->end_date)) {
+                    return errorResponse(__('start_date and end_date are required for custom range.'));
+                }
+                $start = Carbon::parse($request->start_date)->startOfDay();
+                $end   = Carbon::parse($request->end_date)->endOfDay();
+                break;
+            case 'this_month':
+            default:
+                $start = $now->copy()->startOfMonth();
+                $end   = $now->copy()->endOfMonth();
+                break;
+        }
+
+        // ── Base query: transactions involving this sector in this period ──────
+        $query = Transaction::with(['account', 'creditSector', 'debitSector'])
+            ->where(function ($q) use ($sector_id) {
+                $q->where('debit_sector_id', $sector_id)
+                  ->orWhere('credit_sector_id', $sector_id);
+            })
+            ->whereDate('date', '>=', $start->toDateString())
+            ->whereDate('date', '<=', $end->toDateString());
+
+        // ── Totals ────────────────────────────────────────────────────────────
+        $totalIncome  = (clone $query)->where('type', 'Income')->sum('amount');
+        $totalExpense = (clone $query)->where('type', 'Expense')->sum('amount');
+
+        // ── Fetch all (no pagination — for full PDF export) ───────────────────
+        $transactions = $query->orderBy('date', 'desc')->orderBy('id', 'desc')->get();
+
+        // ── Sector info ───────────────────────────────────────────────────────
+        $sector = Sector::find($sector_id);
+
+        return successResponse(__('Category report fetched successfully.'), [
+            'sector'        => $sector ? ['id' => $sector->id, 'name' => $sector->name] : null,
+            'period'        => [
+                'filter_type' => $filter_type,
+                'start'       => $start->toDateString(),
+                'end'         => $end->toDateString(),
+            ],
+            'total_income'  => (float) $totalIncome,
+            'total_expense' => (float) $totalExpense,
+            'net'           => (float) ($totalIncome - $totalExpense),
+            'transactions'  => TransactionResource::collection($transactions),
         ]);
     }
 }

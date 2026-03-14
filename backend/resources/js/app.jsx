@@ -17,34 +17,36 @@ import CategoriesIndex from './pages/Categories/Index';
 import DailyLedger from './pages/DailyLedger';
 import TransactionsIndex from './pages/Transactions/Index';
 import LedgerReports from './pages/LedgerReports';
+import CategoryLedger from './pages/CategoryLedger';
 import ProfileSettings from './pages/ProfileSettings';
 
 function App() {
   return (
     <AuthProvider>
-        <Router>
-          <Routes>
-            {/* Public Logic Routes */}
-            <Route path="/" element={<Login />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password/:token" element={<ResetPassword />} />
+      <Router>
+        <Routes>
+          {/* Public Logic Routes */}
+          <Route path="/" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
 
-            {/* Protected ERP Admin Layout */}
-            <Route element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
-                {/* Fallback routing */}
-                <Route path="/worksheet" element={<Navigate to="/dashboard" replace />} />
-                
-                {/* Main Sidebar Routes */}
-                <Route path="/dashboard"       element={<Dashboard />} />
-                <Route path="/accounts"         element={<AccountsIndex />} />
-                <Route path="/categories"       element={<CategoriesIndex />} />
-                <Route path="/daily-ledger"     element={<DailyLedger />} />
-                <Route path="/transactions"     element={<TransactionsIndex />} />
-                <Route path="/ledger-reports"   element={<LedgerReports />} />
-                <Route path="/profile-settings" element={<ProfileSettings />} />
-            </Route>
-          </Routes>
-        </Router>
+          {/* Protected ERP Admin Layout */}
+          <Route element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
+            {/* Fallback routing */}
+            <Route path="/worksheet" element={<Navigate to="/dashboard" replace />} />
+
+            {/* Main Sidebar Routes */}
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/accounts" element={<AccountsIndex />} />
+            <Route path="/categories" element={<CategoriesIndex />} />
+            <Route path="/daily-ledger" element={<DailyLedger />} />
+            <Route path="/transactions" element={<TransactionsIndex />} />
+            <Route path="/category-ledger" element={<CategoryLedger />} />
+            <Route path="/ledger-reports" element={<LedgerReports />} />
+            <Route path="/profile-settings" element={<ProfileSettings />} />
+          </Route>
+        </Routes>
+      </Router>
     </AuthProvider>
   );
 }

@@ -44,4 +44,5 @@ Route::prefix('admin')->group(function () {
     Route::get('daily-worksheet', [TransactionController::class, 'getDailyWorksheetData']);
     Route::get('wallet-tracker', [TransactionController::class, 'getWalletTrackerData']);
     Route::get('category-ledger', [TransactionController::class, 'getCategoryLedger']);
+    Route::get('category-report', [TransactionController::class, 'getCategoryReport']);
 });

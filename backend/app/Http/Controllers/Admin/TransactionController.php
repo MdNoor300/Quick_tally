@@ -46,4 +46,8 @@ class TransactionController extends Controller {
     public function getCategoryLedger(Request $request) {
         return $this->transactionService->getCategoryLedger($request);
     }
+
+    public function getCategoryReport(Request $request) {
+        return $this->transactionService->getCategoryReport($request);
+    }
 }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../components/AuthContext';
-import { LayoutDashboard, LogOut, ReceiptText, ListTree, UserCog, LineChart, Menu, X, Landmark, ClipboardList } from 'lucide-react';
+import { LayoutDashboard, LogOut, ReceiptText, ListTree, UserCog, LineChart, Menu, X, Landmark, ClipboardList, BookOpen } from 'lucide-react';
 
 const AdminLayout = () => {
     const { user, logout } = useAuth();
@@ -16,13 +16,15 @@ const AdminLayout = () => {
     }, []);
 
     const navItems = [
-        { name: 'Dashboard',           path: '/dashboard',     icon: LayoutDashboard },
-        { name: 'Daily Ledger',         path: '/daily-ledger',  icon: ReceiptText },
-        { name: 'Transaction History',  path: '/transactions',  icon: ClipboardList },
-        { name: 'Accounts',            path: '/accounts',      icon: Landmark },
-        { name: 'Category Management', path: '/categories',    icon: ListTree },
-        { name: 'Ledger Reports',      path: '/ledger-reports', icon: LineChart },
-        { name: 'Profile Settings',    path: '/profile-settings', icon: UserCog },
+        { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+        { name: 'Daily Ledger', path: '/daily-ledger', icon: ReceiptText },
+        { name: 'Transaction History', path: '/transactions', icon: ClipboardList },
+        { name: 'Accounts', path: '/accounts', icon: Landmark },
+        { name: 'Category Management', path: '/categories', icon: ListTree },
+        { name: 'Category Ledger', path: '/category-ledger', icon: BookOpen },
+
+        { name: 'Ledger Reports', path: '/ledger-reports', icon: LineChart },
+        { name: 'Profile Settings', path: '/profile-settings', icon: UserCog },
     ];
 
     const handleLogout = async () => {
@@ -83,7 +85,7 @@ const AdminLayout = () => {
     return (
         <div className="flex flex-col md:flex-row h-screen w-full bg-slate-50 overflow-hidden font-sans">
             {/* Desktop Sidebar */}
-            <aside className="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] z-20 shrink-0">
+            <aside className="no-print hidden md:flex flex-col w-64 bg-white border-r border-slate-200 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] z-20 shrink-0">
                 <SidebarContent />
             </aside>
 
@@ -99,7 +101,7 @@ const AdminLayout = () => {
             {/* Main Content Area */}
             <div className="flex flex-col flex-1 h-full min-w-0">
                 {/* Top Header */}
-                <header className="h-16 bg-white shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] border-b border-slate-100 flex items-center justify-between px-4 md:px-6 shrink-0 z-10">
+                <header className="no-print h-16 bg-white shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] border-b border-slate-100 flex items-center justify-between px-4 md:px-6 shrink-0 z-10">
                     <div className="flex items-center gap-4">
                         <button className="md:hidden text-slate-500 hover:text-slate-800 p-1" onClick={toggleMobileMenu}>
                             <Menu className="w-6 h-6" />
