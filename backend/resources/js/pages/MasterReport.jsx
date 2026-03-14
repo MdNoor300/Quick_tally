@@ -144,7 +144,7 @@ const MasterReport = () => {
         : FILTER_OPTIONS.find(f => f.value === filterType)?.label;
 
     return (
-        <div className="bg-white min-h-screen h-auto overflow-visible print:p-0 space-y-8 report-container print:border-2 print:border-red-500">
+        <div className="bg-white min-h-screen h-auto overflow-visible print:p-0 space-y-8 report-container">
             {/* ── Page Header ────────────────────────────────────────────── */}
             <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-slate-200">
                 <div className="print-header">
