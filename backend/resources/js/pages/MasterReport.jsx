@@ -5,6 +5,7 @@ import {
     AlertCircle, Landmark
 } from 'lucide-react';
 import api from '../api/axios';
+import Pagination from '../components/Pagination';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
@@ -100,6 +101,16 @@ const MasterReport = () => {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(25);
+    const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
+
+    const [catPage, setCatPage] = useState(1);
+    const [catPerPage, setCatPerPage] = useState(10);
+
+    const [accPage, setAccPage] = useState(1);
+    const [accPerPage, setAccPerPage] = useState(10);
+
     const styleInjected = useRef(false);
 
     // Inject print CSS
@@ -119,24 +130,66 @@ const MasterReport = () => {
             const res = await api.get('/api/admin/general-ledger', {
                 params: {
                     filter_type: filterType,
+                    page,
+                    per_page: perPage,
                     ...(filterType === 'custom' ? { start_date: startDate, end_date: endDate } : {}),
                 },
             });
-            setData(res.data?.data ?? null);
+            const d = res.data?.data;
+            setData(d ?? null);
+
+            if (d?.transactions?.current_page !== undefined || d?.transactions?.page !== undefined) {
+                const nav = d.transactions;
+                setMeta({
+                    current_page: nav.current_page ?? nav.currentPage ?? nav.page ?? 1,
+                    last_page:    nav.last_page    ?? nav.lastPage    ?? nav.totalPages ?? 1,
+                    total:        nav.total        ?? nav.totalDocs   ?? (Array.isArray(nav.data) ? nav.data.length : (Array.isArray(nav.docs) ? nav.docs.length : 0)),
+                    from:         nav.from,
+                    to:           nav.to,
+                });
+            }
         } catch (err) {
             console.error('Master report fetch failed', err);
             setError('Failed to load report data.');
         } finally {
             setLoading(false);
         }
-    }, [filterType, startDate, endDate]);
+    }, [filterType, startDate, endDate, page, perPage]);
 
     useEffect(() => { fetchReport(); }, [fetchReport]);
+
+    useEffect(() => { 
+        setPage(1);
+        setCatPage(1);
+        setAccPage(1);
+    }, [filterType, startDate, endDate]);
 
     const totals = data?.totals ?? { total_income: 0, total_expense: 0, net_balance: 0 };
     const categorySummary = Array.isArray(data?.category_summary) ? data.category_summary : [];
     const accountSnapshots = Array.isArray(data?.account_snapshots) ? data.account_snapshots : [];
-    const transactions = Array.isArray(data?.transactions) ? data.transactions : [];
+    
+    // --- Frontend Pagination ---
+    const paginatedCategories = categorySummary.slice((catPage - 1) * catPerPage, catPage * catPerPage);
+    const paginatedAccounts = accountSnapshots.slice((accPage - 1) * accPerPage, accPage * accPerPage);
+
+    const catMeta = {
+        current_page: catPage,
+        last_page: Math.ceil(categorySummary.length / catPerPage) || 1,
+        total: categorySummary.length,
+        from: categorySummary.length ? (catPage - 1) * catPerPage + 1 : 0,
+        to: Math.min(catPage * catPerPage, categorySummary.length),
+    };
+
+    const accMeta = {
+        current_page: accPage,
+        last_page: Math.ceil(accountSnapshots.length / accPerPage) || 1,
+        total: accountSnapshots.length,
+        from: accountSnapshots.length ? (accPage - 1) * accPerPage + 1 : 0,
+        to: Math.min(accPage * accPerPage, accountSnapshots.length),
+    };
+    const transactions = Array.isArray(data?.transactions?.data) ? data.transactions.data 
+                       : (Array.isArray(data?.transactions?.docs) ? data.transactions.docs 
+                       : (Array.isArray(data?.transactions) ? data.transactions : []));
     const period = data?.period ?? null;
 
     const periodLabel = period
@@ -264,15 +317,20 @@ const MasterReport = () => {
             <section className="report-content">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {/* ── Section 2: Category Analysis ───────────────────────────── */}
-                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card">
-                        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
-                            <ClipboardList className="w-4 h-4 text-slate-500" />
-                            <h3 className="font-black text-slate-800 uppercase tracking-wider text-xs">Category Breakdown</h3>
+                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card flex flex-col">
+                        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <ClipboardList className="w-4 h-4 text-slate-500" />
+                                <h3 className="font-black text-slate-800 uppercase tracking-wider text-xs">Category Breakdown</h3>
+                            </div>
+                            <span className="text-[10px] font-black text-slate-400 uppercase bg-slate-100 px-2 py-1 rounded">
+                                {categorySummary.length} Categories
+                            </span>
                         </div>
-                        <div className="p-6">
+                        <div className="p-6 flex-1">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-                                {categorySummary.length > 0 ? (
-                                    categorySummary.map((cat, i) => (
+                                {paginatedCategories.length > 0 ? (
+                                    paginatedCategories.map((cat, i) => (
                                         <div key={i} className="flex justify-between items-center py-2 border-b border-slate-50 last:border-0 hover:bg-slate-50 px-2 transition-colors rounded-lg">
                                             <span className="text-sm font-bold text-slate-600 truncate mr-4">{cat.name}</span>
                                             <span className={`text-sm font-black font-mono ${cat.income > cat.expense ? 'text-emerald-600' : 'text-rose-500'}`}>
@@ -285,15 +343,31 @@ const MasterReport = () => {
                                 )}
                             </div>
                         </div>
+                        {categorySummary.length > 0 && (
+                            <div className="no-print mt-auto border-t border-slate-100">
+                                <Pagination
+                                    meta={catMeta}
+                                    perPage={catPerPage}
+                                    onPageChange={setCatPage}
+                                    onPerPageChange={(val) => { setCatPerPage(val); setCatPage(1); }}
+                                    currentColor="slate"
+                                />
+                            </div>
+                        )}
                     </div>
 
                     {/* ── Section 3: Account Balances ───────────────────────────── */}
-                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card">
-                        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
-                            <Landmark className="w-4 h-4 text-slate-500" />
-                            <h3 className="font-black text-slate-800 uppercase tracking-wider text-xs">Ending Account Balances</h3>
+                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card flex flex-col">
+                        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <Landmark className="w-4 h-4 text-slate-500" />
+                                <h3 className="font-black text-slate-800 uppercase tracking-wider text-xs">Ending Account Balances</h3>
+                            </div>
+                            <span className="text-[10px] font-black text-slate-400 uppercase bg-slate-100 px-2 py-1 rounded">
+                                {accountSnapshots.length} Accounts
+                            </span>
                         </div>
-                        <div className="p-0 table-container">
+                        <div className="p-0 table-container flex-1">
                             <table className="w-full text-left">
                                 <thead className="bg-slate-50 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">
                                     <tr>
@@ -302,8 +376,8 @@ const MasterReport = () => {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-50">
-                                    {accountSnapshots.length > 0 ? (
-                                        accountSnapshots.map((acc, i) => (
+                                    {paginatedAccounts.length > 0 ? (
+                                        paginatedAccounts.map((acc, i) => (
                                             <tr key={i} className="hover:bg-slate-50 transition-colors">
                                                 <td className="px-6 py-3.5 text-sm font-bold text-slate-700">{acc.name}</td>
                                                 <td className="px-6 py-3.5 text-right font-black font-mono text-slate-800 tracking-tighter">৳ {fmt(acc.balance)}</td>
@@ -317,6 +391,17 @@ const MasterReport = () => {
                                 </tbody>
                             </table>
                         </div>
+                        {accountSnapshots.length > 0 && (
+                            <div className="no-print border-t border-slate-100 mt-auto">
+                                <Pagination
+                                    meta={accMeta}
+                                    perPage={accPerPage}
+                                    onPageChange={setAccPage}
+                                    onPerPageChange={(val) => { setAccPerPage(val); setAccPage(1); }}
+                                    currentColor="slate"
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
             </section>
@@ -390,6 +475,21 @@ const MasterReport = () => {
                             )}
                         </table>
                     </div>
+                    {/* Pagination */}
+                    {!loading && transactions.length > 0 && (
+                        <div className="no-print">
+                            <Pagination
+                                meta={meta}
+                                perPage={perPage}
+                                onPageChange={setPage}
+                                onPerPageChange={(newLimit) => {
+                                    setPerPage(newLimit);
+                                    setPage(1);
+                                }}
+                                currentColor="blue"
+                            />
+                        </div>
+                    )}
                 </div>
             </section>
 
