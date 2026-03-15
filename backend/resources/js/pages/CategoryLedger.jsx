@@ -4,6 +4,7 @@ import {
     TrendingUp, TrendingDown, ClipboardList, AlertCircle,
 } from 'lucide-react';
 import api from '../api/axios';
+import Pagination from '../components/Pagination';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
@@ -52,6 +53,12 @@ const CategoryLedger = () => {
     const [filterType, setFilterType] = useState('this_month');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
+    
+    // Pagination states
+    const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(15);
+    const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
+
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -94,21 +101,42 @@ const CategoryLedger = () => {
                 params: {
                     sector_id: sectorId,
                     filter_type: filterType,
+                    page,
+                    per_page: perPage,
                     ...(filterType === 'custom' ? { start_date: startDate, end_date: endDate } : {}),
                 },
             });
-            setData(res.data?.data ?? null);
+            const responseData = res.data?.data;
+            setData(responseData ?? null);
+            
+            // Extract pagination meta if available
+            if (responseData?.transactions?.current_page !== undefined || responseData?.transactions?.page !== undefined) {
+                const nav = responseData.transactions;
+                setMeta({
+                    current_page: nav.current_page ?? nav.currentPage ?? nav.page ?? 1,
+                    last_page:    nav.last_page    ?? nav.lastPage    ?? nav.totalPages ?? 1,
+                    total:        nav.total        ?? nav.totalDocs   ?? (Array.isArray(nav.data) ? nav.data.length : (Array.isArray(nav.docs) ? nav.docs.length : 0)),
+                    from:         nav.from,
+                    to:           nav.to,
+                });
+            }
         } catch (err) {
             console.error('Category report fetch failed', err);
             setError('Failed to load report. Please try again.');
         } finally {
             setLoading(false);
         }
-    }, [sectorId, filterType, startDate, endDate]);
+    }, [sectorId, filterType, startDate, endDate, page, perPage]);
 
     useEffect(() => { fetchReport(); }, [fetchReport]);
 
-    const transactions = Array.isArray(data?.transactions) ? data.transactions : [];
+    useEffect(() => {
+        setPage(1);
+    }, [sectorId, filterType, startDate, endDate]);
+
+    const transactions = Array.isArray(data?.transactions?.data) ? data.transactions.data 
+                       : (Array.isArray(data?.transactions?.docs) ? data.transactions.docs 
+                       : (Array.isArray(data?.transactions) ? data.transactions : []));
     const totalIncome = data?.total_income ?? 0;
     const totalExpense = data?.total_expense ?? 0;
     const net = data?.net ?? 0;
@@ -365,6 +393,20 @@ const CategoryLedger = () => {
                         )}
                     </table>
                 </div>
+                
+                {/* ── Pagination ───────────────────────────────────────────── */}
+                {!loading && transactions.length > 0 && (
+                    <Pagination
+                        meta={meta}
+                        perPage={perPage}
+                        onPageChange={setPage}
+                        onPerPageChange={(newLimit) => {
+                            setPerPage(newLimit);
+                            setPage(1);
+                        }}
+                        currentColor="blue"
+                    />
+                )}
             </div>
         </div>
     );

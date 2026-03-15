@@ -10,7 +10,7 @@ class AccountService {
     public function index($request) {
         $sort_by = $request->sort_by ?? 'id';
         $dir = $request->dir ?? 'desc';
-        $per_page = $request->limit ?? PERPAGE_PAGINATION;
+        $per_page = $request->per_page ?? $request->limit ?? PERPAGE_PAGINATION;
 
         $data = Account::query();
 

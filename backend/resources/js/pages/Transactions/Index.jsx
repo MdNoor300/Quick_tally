@@ -6,6 +6,7 @@ import {
 import Swal from 'sweetalert2';
 import api from '../../api/axios';
 import TransactionEditModal from '../../components/TransactionEditModal';
+import Pagination from '../../components/Pagination';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmt    = (n)  => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
@@ -36,6 +37,7 @@ const TransactionsIndex = () => {
     const [meta,         setMeta]         = useState({ current_page: 1, last_page: 1, total: 0 });
     const [loading,      setLoading]      = useState(true);
     const [page,         setPage]         = useState(1);
+    const [perPage,      setPerPage]      = useState(15);
 
     // ── Summary ──────────────────────────────────────────────────────────────
     const [summary, setSummary] = useState({ income: 0, expense: 0 });
@@ -51,7 +53,7 @@ const TransactionsIndex = () => {
             const res = await api.get('/api/admin/transactions', {
                 params: {
                     page:       opts.page ?? page,
-                    limit:      15,
+                    per_page:   opts.perPage ?? perPage,
                     start_date: startDate || undefined,
                     end_date:   endDate   || undefined,
                     type:       typeFilter || undefined,
@@ -62,9 +64,11 @@ const TransactionsIndex = () => {
             // Support both docs and data pagination keys
             const items   = d?.docs       || d?.data        || [];
             const pageMeta = {
-                current_page: d?.current_page ?? d?.currentPage ?? 1,
-                last_page:    d?.last_page    ?? d?.lastPage    ?? 1,
-                total:        d?.total        ?? items.length,
+                current_page: d?.current_page ?? d?.currentPage ?? d?.page ?? 1,
+                last_page:    d?.last_page    ?? d?.lastPage    ?? d?.totalPages ?? 1,
+                total:        d?.total        ?? d?.totalDocs   ?? items.length,
+                from:         d?.from,
+                to:           d?.to,
             };
 
             const list = Array.isArray(items) ? items : [];
@@ -87,7 +91,7 @@ const TransactionsIndex = () => {
         } finally {
             setLoading(false);
         }
-    }, [startDate, endDate, typeFilter, page]);
+    }, [startDate, endDate, typeFilter, page, perPage]);
 
     // ── Fetch accounts & sectors for edit modal ───────────────────────────────
     const fetchDropdowns = async () => {
@@ -109,8 +113,8 @@ const TransactionsIndex = () => {
 
     // Auto-fetch whenever filters or page change
     useEffect(() => {
-        fetchTransactions({ page });
-    }, [startDate, endDate, typeFilter, page]);
+        fetchTransactions({ page, perPage });
+    }, [startDate, endDate, typeFilter, page, perPage]);
 
     // Reset to page 1 when filters change (not on page change itself)
     useEffect(() => {
@@ -341,29 +345,16 @@ const TransactionsIndex = () => {
                 </div>
 
                 {/* ── Pagination ───────────────────────────────────────────── */}
-                <div className="bg-slate-50 border-t border-slate-100 px-5 py-3 flex items-center justify-between text-sm">
-                    <p className="text-slate-500 text-xs">
-                        Page <span className="font-bold text-slate-700">{meta.current_page}</span> of{' '}
-                        <span className="font-bold text-slate-700">{meta.last_page}</span>
-                        {' '}· <span className="font-bold text-slate-700">{meta.total}</span> total records
-                    </p>
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            disabled={meta.current_page <= 1 || loading}
-                            onClick={() => setPage(p => Math.max(1, p - 1))}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                        >
-                            <ChevronLeft className="w-3.5 h-3.5" /> Prev
-                        </button>
-                        <button
-                            disabled={meta.current_page >= meta.last_page || loading}
-                            onClick={() => setPage(p => p + 1)}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                        >
-                            Next <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
-                </div>
+                <Pagination 
+                    meta={meta}
+                    perPage={perPage}
+                    onPageChange={setPage}
+                    onPerPageChange={(newLimit) => {
+                        setPerPage(newLimit);
+                        setPage(1);
+                    }}
+                    currentColor="blue"
+                />
             </div>
 
             {/* ── Edit Modal ───────────────────────────────────────────────── */}

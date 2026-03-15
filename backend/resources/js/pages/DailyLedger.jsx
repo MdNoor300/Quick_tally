@@ -3,6 +3,7 @@ import { Calendar, Send, RefreshCw, TrendingUp, TrendingDown, ReceiptText, Trash
 import Swal from 'sweetalert2';
 import api from '../api/axios';
 import TransactionEditModal from '../components/TransactionEditModal';
+import Pagination from '../components/Pagination';
 
 const DailyLedger = () => {
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -30,6 +31,12 @@ const DailyLedger = () => {
     const [expDescription, setExpDescription] = useState('');
     const [expAmount,      setExpAmount]      = useState('');
     const [expSubmitting,  setExpSubmitting]  = useState(false);
+
+    // ── Pagination (Frontend Sliced) ─────────────────────────────────────────
+    const [incPage, setIncPage] = useState(1);
+    const [expPage, setExpPage] = useState(1);
+    const [incPerPage, setIncPerPage] = useState(10);
+    const [expPerPage, setExpPerPage] = useState(10);
 
     const incDescRef = useRef(null);
     const incAmtRef  = useRef(null);
@@ -66,7 +73,11 @@ const DailyLedger = () => {
         }
     };
 
-    useEffect(() => { fetchData(); }, [date]);
+    useEffect(() => { 
+        fetchData(); 
+        setIncPage(1);
+        setExpPage(1);
+    }, [date]);
 
     const handleKeyDown = (e, nextRef) => {
         if (e.key === 'Enter') { e.preventDefault(); nextRef?.current?.focus(); }
@@ -221,6 +232,25 @@ const DailyLedger = () => {
         </div>
     );
 
+    // ── Pagination Calculation ──────────────────────────────────────────────
+    const incTotal = todayIncomes.length;
+    const expTotal = todayExpenses.length;
+
+    const currentIncs = todayIncomes.slice((incPage - 1) * incPerPage, incPage * incPerPage);
+    const currentExps = todayExpenses.slice((expPage - 1) * expPerPage, expPage * expPerPage);
+
+    const incMeta = {
+        current_page: incPage,
+        last_page: Math.ceil(incTotal / incPerPage) || 1,
+        total: incTotal
+    };
+
+    const expMeta = {
+        current_page: expPage,
+        last_page: Math.ceil(expTotal / expPerPage) || 1,
+        total: expTotal
+    };
+
     return (
         <div className="space-y-6">
             {/* ── Page Header ─────────────────────────────────────────────── */}
@@ -336,7 +366,7 @@ const DailyLedger = () => {
                                         </td>
                                     </tr>
                                 ) : (
-                                    todayIncomes.map((t, idx) => (
+                                    currentIncs.map((t, idx) => (
                                         <tr key={t.id ?? idx} className="hover:bg-emerald-50/30 transition-colors">
                                             <td className="py-3 px-3 font-semibold text-slate-600 truncate max-w-[65px]">{t.account?.name || '—'}</td>
                                             <td className="py-3 px-3 font-semibold text-slate-700 truncate max-w-[65px]">{t.debit_sector?.name || t.credit_sector?.name || '—'}</td>
@@ -350,9 +380,23 @@ const DailyLedger = () => {
                         </table>
                     </div>
 
+                    {/* Pagination */}
+                    {incTotal > 0 && (
+                        <div className="mt-auto">
+                            <Pagination
+                                meta={incMeta}
+                                perPage={incPerPage}
+                                onPageChange={setIncPage}
+                                onPerPageChange={(val) => { setIncPerPage(val); setIncPage(1); }}
+                                currentColor="emerald"
+                                perPageOptions={[5, 10, 25, 50]}
+                            />
+                        </div>
+                    )}
+
                     {/* Footer */}
-                    <div className="border-t border-slate-100 px-4 py-3 bg-emerald-50/50 flex justify-between items-center">
-                        <span className="text-xs font-semibold text-slate-500">{todayIncomes.length} transaction{todayIncomes.length !== 1 ? 's' : ''}</span>
+                    <div className="border-t border-slate-100 px-4 py-3 bg-emerald-50/50 flex justify-between items-center shrink-0">
+                        <span className="text-xs font-semibold text-slate-500">{incTotal} transaction{incTotal !== 1 ? 's' : ''}</span>
                         <span className="font-black text-emerald-600 font-mono text-sm">৳ {fmt(summary.total_income)}</span>
                     </div>
                 </div>
@@ -431,7 +475,7 @@ const DailyLedger = () => {
                                         </td>
                                     </tr>
                                 ) : (
-                                    todayExpenses.map((t, idx) => (
+                                    currentExps.map((t, idx) => (
                                         <tr key={t.id ?? idx} className="hover:bg-rose-50/30 transition-colors">
                                             <td className="py-3 px-3 font-semibold text-slate-600 truncate max-w-[65px]">{t.account?.name || '—'}</td>
                                             <td className="py-3 px-3 font-semibold text-slate-700 truncate max-w-[65px]">{t.debit_sector?.name || t.credit_sector?.name || '—'}</td>
@@ -445,9 +489,23 @@ const DailyLedger = () => {
                         </table>
                     </div>
 
+                    {/* Pagination */}
+                    {expTotal > 0 && (
+                        <div className="mt-auto">
+                            <Pagination
+                                meta={expMeta}
+                                perPage={expPerPage}
+                                onPageChange={setExpPage}
+                                onPerPageChange={(val) => { setExpPerPage(val); setExpPage(1); }}
+                                currentColor="rose"
+                                perPageOptions={[5, 10, 25, 50]}
+                            />
+                        </div>
+                    )}
+
                     {/* Footer */}
-                    <div className="border-t border-slate-100 px-4 py-3 bg-rose-50/50 flex justify-between items-center">
-                        <span className="text-xs font-semibold text-slate-500">{todayExpenses.length} transaction{todayExpenses.length !== 1 ? 's' : ''}</span>
+                    <div className="border-t border-slate-100 px-4 py-3 bg-rose-50/50 flex justify-between items-center shrink-0">
+                        <span className="text-xs font-semibold text-slate-500">{expTotal} transaction{expTotal !== 1 ? 's' : ''}</span>
                         <span className="font-black text-rose-600 font-mono text-sm">৳ {fmt(summary.total_expense)}</span>
                     </div>
                 </div>

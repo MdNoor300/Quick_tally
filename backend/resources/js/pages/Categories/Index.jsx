@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { PlusCircle, Search, Edit2, Trash2, CheckCircle2, XCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
 import api from '../../api/axios';
+import Pagination from '../../components/Pagination';
 
 // ─── Edit Modal ───────────────────────────────────────────────────────────────
 const EditCategoryModal = ({ isOpen, onClose, onSubmit, category }) => {
@@ -133,18 +134,38 @@ const CreateCategoryModal = ({ isOpen, onClose, onSubmit }) => {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const CategoriesIndex = () => {
     const [sectors, setSectors] = useState([]);
+    const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
+    const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(10);
     const [loading, setLoading] = useState(true);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editingCategory, setEditingCategory] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
 
-    const fetchSectors = async (query = '') => {
+    const fetchSectors = async (query = '', p = page, limit = perPage) => {
+        setLoading(true);
         try {
-            const res = await api.get(`/api/admin/sectors?search=${query}`);
-            const responseData = res.data?.data;
-            const items = responseData?.docs || responseData?.collection || responseData?.data || responseData || [];
+            const res = await api.get('/api/admin/sectors', {
+                params: {
+                    search: query,
+                    page: p,
+                    per_page: limit
+                }
+            });
+            const d = res.data?.data;
+            const items = d?.docs || d?.collection || d?.data || d || [];
             setSectors(Array.isArray(items) ? items : []);
+            
+            if (d?.current_page !== undefined || d?.page !== undefined) {
+                setMeta({
+                    current_page: d.current_page ?? d.currentPage ?? d.page ?? 1,
+                    last_page:    d.last_page    ?? d.lastPage    ?? d.totalPages ?? 1,
+                    total:        d.total        ?? d.totalDocs   ?? items.length,
+                    from:         d.from,
+                    to:           d.to,
+                });
+            }
         } catch (error) {
             console.error('Failed to fetch sectors', error);
             setSectors([]);
@@ -154,9 +175,11 @@ const CategoriesIndex = () => {
     };
 
     useEffect(() => {
-        const timer = setTimeout(() => fetchSectors(searchTerm), 300);
+        const timer = setTimeout(() => {
+            fetchSectors(searchTerm, page, perPage);
+        }, 300);
         return () => clearTimeout(timer);
-    }, [searchTerm]);
+    }, [searchTerm, page, perPage]);
 
     // ── Create ───────────────────────────────────────────────────────────────
     const handleCreateCategory = async (data) => {
@@ -250,7 +273,10 @@ const CategoriesIndex = () => {
                             type="text"
                             placeholder="Search categories..."
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onChange={(e) => {
+                                setSearchTerm(e.target.value);
+                                setPage(1);
+                            }}
                             className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white"
                         />
                     </div>
@@ -325,13 +351,13 @@ const CategoriesIndex = () => {
                 </div>
 
                 {/* Footer */}
-                <div className="bg-slate-50 border-t border-slate-100 p-4 flex items-center justify-between text-sm text-slate-500">
-                    <div>Showing {sectors.length} result{sectors.length !== 1 ? 's' : ''}</div>
-                    <div className="flex gap-1">
-                        <button className="px-3 py-1 bg-white border border-slate-200 rounded text-slate-400" disabled>Previous</button>
-                        <button className="px-3 py-1 bg-white border border-slate-200 rounded text-slate-600 hover:bg-slate-50">Next</button>
-                    </div>
-                </div>
+                <Pagination
+                    meta={meta}
+                    perPage={perPage}
+                    onPageChange={setPage}
+                    onPerPageChange={setPerPage}
+                    currentColor="blue"
+                />
             </div>
 
             <CreateCategoryModal

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { PlusCircle, Search, Edit2, Trash2, Landmark, CheckCircle2, XCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
 import api from '../../api/axios';
+import Pagination from '../../components/Pagination';
 
 // ─── Shared Modal (Create & Edit) ─────────────────────────────────────────────
 const AccountModal = ({ isOpen, onClose, onSubmit, initialData, title, submitLabel }) => {
@@ -116,18 +117,38 @@ const AccountModal = ({ isOpen, onClose, onSubmit, initialData, title, submitLab
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const AccountsIndex = () => {
     const [accounts, setAccounts] = useState([]);
+    const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
+    const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(10);
     const [loading, setLoading] = useState(true);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [editingAccount, setEditingAccount] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
 
-    const fetchAccounts = async (query = '') => {
+    const fetchAccounts = async (query = '', p = page, limit = perPage) => {
+        setLoading(true);
         try {
-            const res = await api.get(`/api/admin/accounts?search=${query}`);
-            const responseData = res.data?.data;
-            const items = responseData?.docs || responseData?.collection || responseData?.data || responseData || [];
+            const res = await api.get('/api/admin/accounts', {
+                params: {
+                    search: query,
+                    page: p,
+                    per_page: limit
+                }
+            });
+            const d = res.data?.data;
+            const items = d?.docs || d?.collection || d?.data || d || [];
             setAccounts(Array.isArray(items) ? items : []);
+            
+            if (d?.current_page !== undefined || d?.page !== undefined) {
+                setMeta({
+                    current_page: d.current_page ?? d.currentPage ?? d.page ?? 1,
+                    last_page:    d.last_page    ?? d.lastPage    ?? d.totalPages ?? 1,
+                    total:        d.total        ?? d.totalDocs   ?? items.length,
+                    from:         d.from,
+                    to:           d.to,
+                });
+            }
         } catch (error) {
             console.error('Failed to fetch accounts', error);
             setAccounts([]);
@@ -137,9 +158,11 @@ const AccountsIndex = () => {
     };
 
     useEffect(() => {
-        const timer = setTimeout(() => fetchAccounts(searchTerm), 300);
+        const timer = setTimeout(() => {
+            fetchAccounts(searchTerm, page, perPage);
+        }, 300);
         return () => clearTimeout(timer);
-    }, [searchTerm]);
+    }, [searchTerm, page, perPage]);
 
     const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
 
@@ -234,7 +257,10 @@ const AccountsIndex = () => {
                             type="text"
                             placeholder="Search accounts..."
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onChange={(e) => {
+                                setSearchTerm(e.target.value);
+                                setPage(1);
+                            }}
                             className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white"
                         />
                     </div>
@@ -316,13 +342,13 @@ const AccountsIndex = () => {
                 </div>
 
                 {/* Footer */}
-                <div className="bg-slate-50 border-t border-slate-100 p-4 flex items-center justify-between text-sm text-slate-500">
-                    <div>Showing {accounts.length} result{accounts.length !== 1 ? 's' : ''}</div>
-                    <div className="flex gap-1">
-                        <button className="px-3 py-1 bg-white border border-slate-200 rounded text-slate-400" disabled>Previous</button>
-                        <button className="px-3 py-1 bg-white border border-slate-200 rounded text-slate-600 hover:bg-slate-50">Next</button>
-                    </div>
-                </div>
+                <Pagination
+                    meta={meta}
+                    perPage={perPage}
+                    onPageChange={setPage}
+                    onPerPageChange={setPerPage}
+                    currentColor="blue"
+                />
             </div>
 
             {/* Modals */}
