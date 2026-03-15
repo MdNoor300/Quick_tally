@@ -100,6 +100,14 @@ class TransactionService {
         $amount    = (float) $request->amount;
         $accountId = $request->account_id;
 
+        // --- INSUFFICIENT BALANCE VALIDATION (BACKEND) ---
+        if ($type === 'Expense' && $accountId) {
+            $account = Account::find($accountId);
+            if ($account && $amount > $account->opening_balance) {
+                return errorResponse(__('Account balance insufficient for this transaction.'));
+            }
+        }
+
         try {
             $transaction = DB::transaction(function () use ($request, $credit_sector_id, $debit_sector_id, $type, $amount, $accountId) {
                 $tx = Transaction::create([
@@ -202,6 +210,21 @@ class TransactionService {
         $newAccountId  = $request->account_id ?? $origAccountId;
         $newType       = $request->type       ?? $origType;
         $newAmount     = (float) ($request->amount ?? $origAmount);
+
+        // --- INSUFFICIENT BALANCE VALIDATION (BACKEND UPDATE) ---
+        if ($newType === 'Expense' && $newAccountId) {
+            $newAccount = Account::find($newAccountId);
+            if ($newAccount) {
+                // If the account didn't change, we effectively have (current_balance + origAmount) available to spend
+                $effectiveAvailableBalance = ($origAccountId == $newAccountId) 
+                    ? ($newAccount->opening_balance + $origAmount) 
+                    : $newAccount->opening_balance;
+
+                if ($newAmount > $effectiveAvailableBalance) {
+                    return errorResponse(__('Account balance insufficient for this transaction update.'));
+                }
+            }
+        }
 
         try {
             DB::transaction(function () use (

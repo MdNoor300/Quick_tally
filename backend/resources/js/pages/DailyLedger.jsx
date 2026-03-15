@@ -127,6 +127,17 @@ const DailyLedger = () => {
         e.preventDefault();
         if (!expAmount || isNaN(expAmount)) return;
 
+        // --- INSUFFICIENT BALANCE VALIDATION (FRONTEND) ---
+        const selectedAccount = accounts.find(a => String(a.id) === String(expAccountId));
+        if (selectedAccount && parseFloat(expAmount) > parseFloat(selectedAccount.opening_balance)) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Insufficient Balance',
+                text: `You only have ৳${fmt(selectedAccount.opening_balance)} in this account. Please select another account or reduce the amount.`
+            });
+            return;
+        }
+
         const result = await Swal.fire({
             title: 'Confirm Expense Entry',
             text: `Add ৳ ${fmt(expAmount)} as expense?`,
