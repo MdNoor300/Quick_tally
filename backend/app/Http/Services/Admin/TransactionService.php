@@ -399,9 +399,17 @@ class TransactionService {
         $totalIncome  = (clone $query)->where('type', 'Income')->sum('amount');
         $totalExpense = (clone $query)->where('type', 'Expense')->sum('amount');
 
-        // ── Fetch paginated results ───────────────────────────────────────────
+        // ── Fetch paginated or export results ───────────────────────────────────────────
         $limit = $request->per_page ?? $request->limit ?? PERPAGE_PAGINATION;
-        $transactions = $query->orderBy('date', 'desc')->orderBy('id', 'desc')->paginate($limit);
+        $orderedQuery = $query->orderBy('date', 'desc')->orderBy('id', 'desc');
+
+        if ($request->boolean('export')) {
+            $transactions = $orderedQuery->get();
+            $transactionData = TransactionResource::collection($transactions);
+        } else {
+            $transactions = $orderedQuery->paginate($limit);
+            $transactionData = new BasePaginationResource(TransactionResource::collection($transactions));
+        }
 
         // ── Sector info ───────────────────────────────────────────────────────
         $sector = Sector::find($sector_id);
@@ -416,7 +424,7 @@ class TransactionService {
             'total_income'  => (float) $totalIncome,
             'total_expense' => (float) $totalExpense,
             'net'           => (float) ($totalIncome - $totalExpense),
-            'transactions'  => new BasePaginationResource(TransactionResource::collection($transactions)),
+            'transactions'  => $transactionData,
         ]);
     }
 }

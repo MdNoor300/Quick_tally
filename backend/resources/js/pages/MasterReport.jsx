@@ -105,6 +105,9 @@ const MasterReport = () => {
     const [perPage, setPerPage] = useState(25);
     const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
 
+    const [isDownloadingFullExport, setIsDownloadingFullExport] = useState(false);
+    const [fullExportData, setFullExportData] = useState(null);
+
     const [catPage, setCatPage] = useState(1);
     const [catPerPage, setCatPerPage] = useState(10);
 
@@ -164,6 +167,46 @@ const MasterReport = () => {
         setAccPage(1);
     }, [filterType, startDate, endDate]);
 
+    // ── Full Report Export ────────────────────────────────────────────────────────
+    const handleDownloadFullReport = async () => {
+        if (isDownloadingFullExport) return;
+        setIsDownloadingFullExport(true);
+        try {
+            const res = await api.get('/api/admin/general-ledger', {
+                params: {
+                    filter_type: filterType,
+                    export: true,
+                    ...(filterType === 'custom' ? { start_date: startDate, end_date: endDate } : {}),
+                },
+            });
+            const d = res.data?.data;
+            if (d) {
+                setFullExportData(d);
+            } else {
+                setIsDownloadingFullExport(false);
+            }
+        } catch (err) {
+            console.error('Full export failed', err);
+            setError('Failed to download full report.');
+            setIsDownloadingFullExport(false);
+        }
+    };
+
+    // Trigger Print after React renders the hidden DOM elements
+    useEffect(() => {
+        if (fullExportData) {
+            // Buffer time to prevent browser panic on 5,000+ elements
+            const timer = setTimeout(() => {
+                window.print();
+                
+                // Once the browser releases control after print dialog closure:
+                setIsDownloadingFullExport(false);
+                setFullExportData(null); // Clear massive array from memory
+            }, 800);
+            return () => clearTimeout(timer);
+        }
+    }, [fullExportData]);
+
     const totals = data?.totals ?? { total_income: 0, total_expense: 0, net_balance: 0 };
     const categorySummary = Array.isArray(data?.category_summary) ? data.category_summary : [];
     const accountSnapshots = Array.isArray(data?.account_snapshots) ? data.account_snapshots : [];
@@ -211,10 +254,15 @@ const MasterReport = () => {
                 <div className="no-print flex items-center gap-3">
                     {loading && <RefreshCw className="w-4 h-4 text-blue-400 animate-spin" />}
                     <button
-                        onClick={() => window.print()}
-                        className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-lg shadow-lg transition-all"
+                        onClick={handleDownloadFullReport}
+                        disabled={isDownloadingFullExport}
+                        className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg shadow-lg transition-all"
                     >
-                        <Printer className="w-4 h-4" />
+                        {isDownloadingFullExport ? (
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                        ) : (
+                            <Printer className="w-4 h-4" />
+                        )}
                         Download Full Report
                     </button>
                 </div>
@@ -406,8 +454,8 @@ const MasterReport = () => {
                 </div>
             </section>
 
-            {/* ── Section 4: Transaction Detail ────────────────────────────── */}
-            <section className="report-content">
+            {/* ── Section 4: Transaction Detail (Screen View) ────────────────────────────── */}
+            <section className="report-content print:hidden">
                 <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card">
                     <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -493,9 +541,56 @@ const MasterReport = () => {
                 </div>
             </section>
 
+            {/* ── Full Export Print Buffer View ──────────────────────────────────────── */}
+            {fullExportData && (
+                <div className="hidden print:block w-full pt-8">
+                    <h3 className="font-black text-slate-800 uppercase tracking-wider text-sm mb-4">Detailed Period Ledger (Full View)</h3>
+                    <table className="w-full text-left text-sm border-collapse border border-slate-300">
+                        <thead>
+                            <tr className="bg-slate-100 border-b-2 border-slate-400 text-xs uppercase tracking-wider font-bold">
+                                <th className="px-2 py-2.5 border border-slate-300">Date</th>
+                                <th className="px-2 py-2.5 border border-slate-300">Type</th>
+                                <th className="px-2 py-2.5 border border-slate-300">Account</th>
+                                <th className="px-2 py-2.5 border border-slate-300">Description</th>
+                                <th className="px-2 py-2.5 border border-slate-300 text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {(Array.isArray(fullExportData.transactions) ? fullExportData.transactions : []).map((tx, idx) => (
+                                <tr key={idx} className="border-b border-slate-200">
+                                    <td className="px-2 py-1.5 border border-slate-300 font-mono text-[11px] whitespace-nowrap">{fmtDate(tx.date)}</td>
+                                    <td className={`px-2 py-1.5 border border-slate-300 font-bold ${tx.type === 'Income' ? 'text-emerald-700' : 'text-rose-700'}`}>{tx.type}</td>
+                                    <td className="px-2 py-1.5 border border-slate-300 font-bold">{tx.account?.name || '—'}</td>
+                                    <td className="px-2 py-1.5 border border-slate-300 text-xs italic text-slate-600">{tx.description || '—'}</td>
+                                    <td className={`px-2 py-1.5 border border-slate-300 text-right font-black font-mono whitespace-nowrap ${tx.type === 'Income' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                        {tx.type === 'Income' ? '+' : '−'}৳ {fmt(tx.amount)}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            {/* ── Progress Overlay Block ──────────────────────────────────────────────── */}
+            {isDownloadingFullExport && (
+                <div className="print:hidden fixed inset-0 z-[9999] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center">
+                    <div className="bg-white rounded-2xl p-8 flex flex-col items-center shadow-2xl max-w-sm mx-4 transform transition-all border border-slate-200">
+                        <div className="relative mb-6">
+                            <div className="w-16 h-16 border-4 border-blue-50 rounded-full"></div>
+                            <div className="w-16 h-16 border-4 border-blue-600 rounded-full border-t-transparent animate-spin absolute top-0 left-0"></div>
+                        </div>
+                        <h3 className="text-xl font-black text-slate-800 tracking-tight text-center">Generating Document</h3>
+                        <p className="text-sm font-medium text-slate-500 text-center mt-3 leading-relaxed">
+                            Compiling complete financial ledger. Please hold while the PDF format is assembled.
+                        </p>
+                    </div>
+                </div>
+            )}
+
             {/* ── Footer ─────────────────────────────────────────────────── */}
-            <footer className="footer-print hidden print:block pt-12 text-center">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-300">Statement Generated by SG Financial System · {new Date().toLocaleString()}</p>
+            <footer className="footer-print hidden print:block pt-12 text-center mt-8">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 border-t border-slate-200 pt-4">Statement Generated by SG Financial System · {new Date().toLocaleString()}</p>
             </footer>
         </div>
     );

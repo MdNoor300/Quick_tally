@@ -102,11 +102,19 @@ class ReportService
 
         // ── Full transaction list for the period ──────────────────────────────
         $limit = $request->per_page ?? $request->limit ?? PERPAGE_PAGINATION;
-        $transactions = (clone $periodQuery)
+        
+        $transactionsQuery = (clone $periodQuery)
             ->with(['account', 'debitSector', 'creditSector'])
             ->orderBy('date', 'desc')
-            ->orderBy('id', 'desc')
-            ->paginate($limit);
+            ->orderBy('id', 'desc');
+
+        if ($request->boolean('export')) {
+            $transactions = $transactionsQuery->get();
+            $transactionData = TransactionResource::collection($transactions);
+        } else {
+            $transactions = $transactionsQuery->paginate($limit);
+            $transactionData = new \App\Http\Resources\Pagination\BasePaginationResource(TransactionResource::collection($transactions));
+        }
 
         return successResponse('General ledger fetched successfully.', [
             'period' => [
@@ -121,7 +129,7 @@ class ReportService
             ],
             'category_summary'   => $categorySummary,
             'account_snapshots'  => $accountSnapshots,
-            'transactions'       => new \App\Http\Resources\Pagination\BasePaginationResource(TransactionResource::collection($transactions)),
+            'transactions'       => $transactionData,
         ]);
     }
 }

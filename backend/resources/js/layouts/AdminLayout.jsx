@@ -150,7 +150,7 @@ const AdminLayout = () => {
                 </main>
 
                 {/* Floating 3D Mobile Navigation Bar */}
-                <nav className="flex md:hidden fixed bottom-4 left-4 right-4 h-20 bg-white/95 backdrop-blur-lg border border-slate-200 z-[60] justify-around items-center px-2 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.15)]">
+                <nav className="print:hidden flex md:hidden fixed bottom-4 left-4 right-4 h-20 bg-white/95 backdrop-blur-lg border border-slate-200 z-[60] justify-around items-center px-2 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.15)]">
                     <NavLink to="/dashboard" className={({isActive}) => `flex flex-col items-center justify-center w-full h-14 gap-1 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) rounded-xl ${isActive ? 'bg-blue-50/80 translate-y-[-2px]' : ''}`}>
                         {({isActive}) => (
                             <>
